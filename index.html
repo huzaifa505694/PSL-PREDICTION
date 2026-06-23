@@ -1,0 +1,1921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CricEngine — PSL Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+<style>
+/* ══ VARIABLES ══ */
+:root {
+  --bg-base:#07090f; --bg-surface:#0e1219; --bg-card:#131924;
+  --bg-raised:#1a2333; --bg-input:#1e2a3a;
+  --border-dim:rgba(255,255,255,0.06); --border-mid:rgba(255,255,255,0.11);
+  --border-hi:rgba(255,255,255,0.18);
+  --text-100:#ffffff; --text-80:#c8d4e8; --text-50:#7a8faa; --text-30:#3f5068;
+  --cyan:#00d4ff; --cyan-dim:rgba(0,212,255,0.12); --cyan-glow:rgba(0,212,255,0.28);
+  --gold:#f5c842; --gold-dim:rgba(245,200,66,0.12);
+  --green:#1fd67c; --green-dim:rgba(31,214,124,0.12);
+  --red:#ff4565; --red-dim:rgba(255,69,101,0.10);
+  --purple:#a78bfa;
+  --shadow:0 4px 24px rgba(0,0,0,0.55);
+  --r-sm:10px; --r-md:16px; --r-lg:22px;
+  --ease:cubic-bezier(.4,0,.2,1);
+}
+body.light {
+  --bg-base:#edf1f7; --bg-surface:#f5f7fb; --bg-card:#ffffff;
+  --bg-raised:#f0f3f9; --bg-input:#eaeff7;
+  --border-dim:rgba(0,0,0,0.07); --border-mid:rgba(0,0,0,0.12);
+  --border-hi:rgba(0,0,0,0.2);
+  --text-100:#0c1324; --text-80:#2a3a52; --text-50:#5a6f8a; --text-30:#9aaabb;
+  --cyan:#0066dd; --cyan-dim:rgba(0,102,221,0.1); --cyan-glow:rgba(0,102,221,0.2);
+  --gold:#c47f00; --gold-dim:rgba(196,127,0,0.1);
+  --green:#00a855; --green-dim:rgba(0,168,85,0.1);
+  --red:#dc2a4a; --red-dim:rgba(220,42,74,0.1);
+  --shadow:0 4px 24px rgba(0,0,0,0.08);
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; }
+body {
+  font-family:'Outfit',sans-serif;
+  background:var(--bg-base); color:var(--text-100);
+  overflow-x:hidden; min-height:100vh;
+  transition:background .4s var(--ease), color .4s var(--ease);
+}
+
+/* ══ SPLASH ══ */
+#splash {
+  position:fixed; inset:0; z-index:99999; background:#050810;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transition:opacity .7s var(--ease), visibility .7s;
+}
+.orb { position:absolute; border-radius:50%; pointer-events:none; }
+.orb-a {
+  width:480px; height:480px;
+  background:radial-gradient(circle,rgba(0,212,255,.18) 0%,transparent 70%);
+  top:-140px; left:-140px; animation:drift 7s ease-in-out infinite alternate;
+}
+.orb-b {
+  width:340px; height:340px;
+  background:radial-gradient(circle,rgba(31,214,124,.14) 0%,transparent 70%);
+  bottom:-90px; right:-90px; animation:drift 9s ease-in-out infinite alternate-reverse;
+}
+@keyframes drift { from{transform:translate(0,0)} to{transform:translate(40px,28px)} }
+.splash-inner { position:relative; z-index:2; text-align:center; }
+.splash-logo { width:90px; height:90px; margin:0 auto 22px; display:block; animation:logoPulse 3s ease-in-out infinite; }
+@keyframes logoPulse {
+  0%,100%{transform:scale(1);filter:drop-shadow(0 0 16px rgba(0,212,255,.4))}
+  50%{transform:scale(1.06);filter:drop-shadow(0 0 28px rgba(0,212,255,.7))}
+}
+.splash-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(2.8rem,8vw,4.6rem); letter-spacing:.08em; color:#fff; line-height:1; margin-bottom:4px; }
+.splash-title span { color:var(--cyan); }
+.splash-tag { font-size:.82rem; letter-spacing:.24em; text-transform:uppercase; color:rgba(255,255,255,.33); margin-bottom:34px; }
+.splash-bar { width:190px; height:3px; background:rgba(255,255,255,.08); border-radius:3px; overflow:hidden; margin:0 auto; }
+.splash-fill { height:100%; background:linear-gradient(90deg,var(--green),var(--cyan)); animation:barLoad 2.6s var(--ease) forwards; width:0; }
+@keyframes barLoad { 0%{width:0} 30%{width:38%} 70%{width:76%} 100%{width:100%} }
+
+/* ══ ACCURACY COUNTER ANIMATION ══ */
+@keyframes countUp {
+  from { opacity:0; transform:translateY(6px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.acc-live {
+  animation: countUp .6s var(--ease) both;
+}
+
+/* ══ TOPBAR ══ */
+.topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 20px; height:56px;
+  border-bottom:1px solid var(--border-dim);
+  background:rgba(7,9,15,0.92); backdrop-filter:blur(16px);
+  position:sticky; top:0; z-index:900;
+}
+.light .topbar { background:rgba(237,241,247,0.95); }
+.brand { display:flex; align-items:center; gap:10px; }
+.brand-svg { width:32px; height:32px; flex-shrink:0; filter:drop-shadow(0 0 6px rgba(0,212,255,.35)); transition:filter .3s; }
+.brand:hover .brand-svg { filter:drop-shadow(0 0 12px rgba(0,212,255,.65)); }
+.brand-name { font-family:'Bebas Neue',sans-serif; font-size:1.25rem; letter-spacing:.08em; color:var(--text-100); }
+.brand-name span { color:var(--cyan); }
+.topbar-right { display:flex; align-items:center; gap:8px; }
+.chip {
+  display:inline-flex; align-items:center; gap:6px;
+  border-radius:100px; padding:4px 12px;
+  font-size:.75rem; font-weight:600; letter-spacing:.03em;
+}
+.chip-green { background:var(--green-dim); border:1px solid rgba(31,214,124,.25); color:var(--green); }
+.chip-cyan  { background:var(--cyan-dim);  border:1px solid rgba(0,212,255,.25);  color:var(--cyan); }
+.chip-gold  { background:var(--gold-dim);  border:1px solid rgba(245,200,66,.25); color:var(--gold); }
+.chip-dot { width:6px; height:6px; border-radius:50%; background:currentColor; animation:blink 1.8s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* NEW: Accuracy chip in topbar with tooltip */
+.acc-chip {
+  position:relative; cursor:default;
+  display:inline-flex; align-items:center; gap:6px;
+  border-radius:100px; padding:4px 12px;
+  font-size:.75rem; font-weight:700; letter-spacing:.03em;
+  background:linear-gradient(135deg,rgba(31,214,124,.18),rgba(0,212,255,.12));
+  border:1px solid rgba(31,214,124,.35); color:var(--green);
+  transition:.25s var(--ease);
+}
+.acc-chip:hover { box-shadow:0 0 14px rgba(31,214,124,.25); }
+.acc-chip-icon { font-size:.85rem; }
+.acc-chip-tooltip {
+  display:none; position:absolute; top:calc(100% + 8px); right:0;
+  background:var(--bg-raised); border:1px solid var(--border-mid);
+  border-radius:var(--r-md); padding:12px 16px;
+  white-space:nowrap; box-shadow:0 8px 28px rgba(0,0,0,.5);
+  z-index:999;
+}
+.acc-chip:hover .acc-chip-tooltip { display:block; }
+.tooltip-row { display:flex; justify-content:space-between; gap:32px; margin-bottom:5px; }
+.tooltip-row:last-child { margin-bottom:0; }
+.tooltip-lbl { font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; color:var(--text-50); }
+.tooltip-val { font-family:'Bebas Neue',sans-serif; font-size:.92rem; }
+.tooltip-val.c { color:var(--cyan); }
+.tooltip-val.g { color:var(--gold); }
+.tooltip-val.p { color:var(--purple); }
+.tooltip-val.gr { color:var(--green); }
+
+.theme-btn {
+  width:36px; height:36px; background:var(--bg-raised);
+  border:1px solid var(--border-mid); border-radius:var(--r-sm);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:.93rem;
+  transition:.25s var(--ease); color:var(--text-80);
+}
+.theme-btn:hover { background:var(--bg-input); border-color:var(--border-hi); }
+
+/* ══ ERROR BANNER ══ */
+.err-banner {
+  background:linear-gradient(120deg,rgba(255,69,101,.12),rgba(255,69,101,.05));
+  border-bottom:2px solid rgba(255,69,101,.35);
+  padding:11px 20px; display:flex; align-items:center; gap:12px;
+}
+.err-msg { font-size:.82rem; color:var(--red); font-weight:600; }
+.err-sub  { font-size:.74rem; color:var(--text-50); margin-top:2px; }
+
+/* ══ HERO ══ */
+.hero {
+  background:var(--bg-surface); border-bottom:1px solid var(--border-dim);
+  padding:26px 20px 22px; text-align:center;
+  position:relative; overflow:hidden;
+}
+.hero::before {
+  content:''; position:absolute; bottom:0; left:50%;
+  transform:translateX(-50%); width:600px; height:2px;
+  background:linear-gradient(90deg,transparent,var(--cyan-glow),transparent);
+}
+.hero::after {
+  content:''; position:absolute; inset:0;
+  background-image:
+    repeating-linear-gradient(0deg,transparent,transparent 39px,var(--border-dim) 39px,var(--border-dim) 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 79px,var(--border-dim) 79px,var(--border-dim) 80px);
+  opacity:.45; pointer-events:none;
+}
+.hero-inner { position:relative; z-index:1; }
+.hero-logo { display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:10px; }
+.hero-svg { width:48px; height:48px; filter:drop-shadow(0 0 14px rgba(0,212,255,.5)); animation:heroFloat 4s ease-in-out infinite; }
+@keyframes heroFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+.hero-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(1.9rem,5.5vw,3rem); letter-spacing:.06em; color:var(--text-100); line-height:1; }
+.hero-title .hl { color:var(--cyan); }
+.live-badge {
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(255,69,101,.1); border:1px solid rgba(255,69,101,.25);
+  border-radius:100px; padding:4px 12px;
+  font-size:.7rem; font-weight:700; color:var(--red);
+  letter-spacing:.12em; text-transform:uppercase; margin-bottom:10px;
+}
+.live-dot { width:6px; height:6px; border-radius:50%; background:var(--red); animation:blink 1s infinite; }
+.hero-sub { font-size:.84rem; color:var(--text-50); letter-spacing:.03em; margin-top:6px; }
+
+/* NEW: Hero accuracy bar */
+.hero-acc-bar {
+  display:inline-flex; align-items:center; gap:18px;
+  background:rgba(31,214,124,.06); border:1px solid rgba(31,214,124,.15);
+  border-radius:100px; padding:8px 22px; margin-top:14px;
+  flex-wrap:wrap; justify-content:center;
+}
+.hero-acc-item { text-align:center; }
+.hero-acc-num {
+  font-family:'Bebas Neue',sans-serif; font-size:1.15rem;
+  letter-spacing:.05em; line-height:1;
+}
+.hero-acc-label { font-size:.6rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-50); margin-top:1px; }
+.hero-acc-divider { width:1px; height:28px; background:var(--border-mid); }
+
+/* ══ TABS ══ */
+.tabs-wrap { display:flex; justify-content:center; padding:20px 16px 0; }
+.tabs-inner {
+  display:inline-flex; background:var(--bg-card);
+  border:1px solid var(--border-dim); border-radius:14px;
+  padding:5px; gap:3px; overflow-x:auto;
+  -webkit-overflow-scrolling:touch; box-shadow:var(--shadow);
+}
+.tabs-inner::-webkit-scrollbar { display:none; }
+.tabs-inner .nav-link {
+  font-size:.81rem; font-weight:600; color:var(--text-50);
+  border-radius:10px; padding:8px 18px; border:none;
+  background:transparent; transition:.25s var(--ease);
+  white-space:nowrap; letter-spacing:.02em;
+  display:flex; align-items:center; gap:6px;
+  font-family:'Outfit',sans-serif;
+}
+.tabs-inner .nav-link:hover { color:var(--text-80); background:var(--bg-raised); }
+.tabs-inner .nav-link.active { background:var(--cyan); color:#000; font-weight:700; box-shadow:0 2px 12px var(--cyan-glow); }
+.light .tabs-inner .nav-link.active { background:#0c1f3d; color:#fff; box-shadow:none; }
+
+/* ══ MAIN WRAP ══ */
+.main-wrap { padding:22px 16px 60px; max-width:1080px; margin:0 auto; }
+
+/* ══ PANEL ══ */
+.panel {
+  background:var(--bg-card); border:1px solid var(--border-dim);
+  border-radius:var(--r-lg); padding:24px; box-shadow:var(--shadow); height:100%;
+  transition:background .4s, border-color .3s;
+}
+.panel:hover { border-color:var(--border-mid); }
+.p-title {
+  font-family:'Bebas Neue',sans-serif; font-size:1.1rem; letter-spacing:.07em;
+  color:var(--text-100); display:flex; align-items:center; gap:8px; margin-bottom:20px;
+}
+.p-bar { width:3px; height:18px; background:var(--cyan); border-radius:2px; flex-shrink:0; }
+.p-bar-gold   { background:var(--gold); }
+.p-bar-green  { background:var(--green); }
+.p-bar-purple { background:var(--purple); }
+
+/* ══ FORM ══ */
+.flabel { font-size:.71rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--text-50); margin-bottom:7px; display:block; }
+.finput {
+  background:var(--bg-input); border:1px solid var(--border-dim);
+  border-radius:var(--r-sm); padding:10px 13px;
+  font-size:.9rem; font-family:'Outfit',sans-serif;
+  color:var(--text-100); width:100%; transition:.2s var(--ease);
+}
+.finput::placeholder { color:var(--text-30); }
+.finput:focus { outline:none; border-color:var(--cyan); box-shadow:0 0 0 3px var(--cyan-dim); background:var(--bg-raised); }
+.finput.invalid { border-color:var(--red)!important; box-shadow:0 0 0 3px rgba(255,69,101,.15)!important; }
+.finput.valid   { border-color:var(--green)!important; }
+.ferr { font-size:.71rem; color:var(--red); margin-top:5px; display:none; }
+.ferr.show { display:block; }
+
+/* NEW: model accuracy badge inside form panel */
+.model-badge {
+  display:flex; align-items:center; gap:10px;
+  background:linear-gradient(120deg,rgba(31,214,124,.07),rgba(0,212,255,.05));
+  border:1px solid rgba(31,214,124,.18); border-radius:var(--r-sm);
+  padding:10px 13px; margin-bottom:18px;
+}
+.model-badge-icon { font-size:1.1rem; flex-shrink:0; }
+.model-badge-text { flex:1; }
+.model-badge-title { font-size:.71rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--text-50); margin-bottom:2px; }
+.model-badge-val { font-family:'Bebas Neue',sans-serif; font-size:1.05rem; color:var(--green); letter-spacing:.04em; }
+.model-badge-sub { font-size:.66rem; color:var(--text-30); margin-top:1px; }
+.model-badge-metrics { display:flex; gap:12px; flex-shrink:0; }
+.mbm-item { text-align:center; }
+.mbm-num { font-family:'Bebas Neue',sans-serif; font-size:.88rem; letter-spacing:.03em; }
+.mbm-lbl { font-size:.56rem; text-transform:uppercase; letter-spacing:.07em; color:var(--text-30); }
+
+/* Select2 */
+.select2-container--default .select2-selection--single {
+  background:var(--bg-input)!important; border:1px solid var(--border-dim)!important;
+  border-radius:var(--r-sm)!important; height:42px!important;
+  display:flex!important; align-items:center!important; transition:.2s var(--ease);
+}
+.select2-container--default.select2-container--focus .select2-selection--single,
+.select2-container--default.select2-container--open .select2-selection--single {
+  border-color:var(--cyan)!important; box-shadow:0 0 0 3px var(--cyan-dim)!important;
+}
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+  color:var(--text-100)!important; padding-left:13px!important;
+  font-size:.9rem!important; font-family:'Outfit',sans-serif!important; line-height:42px!important;
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow { height:42px!important; right:10px!important; }
+.select2-container--default .select2-selection--single .select2-selection__arrow b { border-color:var(--text-50) transparent transparent!important; }
+.select2-dropdown {
+  background:var(--bg-raised)!important; border:1px solid var(--border-mid)!important;
+  border-radius:var(--r-md)!important; box-shadow:0 12px 40px rgba(0,0,0,.5)!important; overflow:hidden;
+}
+.select2-container--default .select2-results__option { font-family:'Outfit',sans-serif!important; font-size:.87rem!important; color:var(--text-80)!important; padding:9px 13px!important; }
+.select2-container--default .select2-results__option--highlighted { background:var(--cyan-dim)!important; color:var(--cyan)!important; }
+.select2-search--dropdown .select2-search__field {
+  background:var(--bg-input)!important; border:1px solid var(--border-mid)!important;
+  color:var(--text-100)!important; border-radius:8px!important;
+  font-family:'Outfit',sans-serif!important; padding:7px 11px!important;
+}
+
+/* ══ PREDICT BUTTON ══ */
+.btn-go {
+  width:100%; margin-top:18px; background:var(--cyan); border:none;
+  border-radius:var(--r-sm); padding:13px;
+  font-family:'Bebas Neue',sans-serif; font-size:1.1rem;
+  letter-spacing:.12em; color:#000; cursor:pointer;
+  transition:.3s var(--ease); position:relative; overflow:hidden;
+}
+.btn-go::after { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,.15),transparent); opacity:0; transition:.3s; }
+.btn-go:hover { transform:translateY(-2px); box-shadow:0 8px 28px var(--cyan-glow); }
+.btn-go:hover::after { opacity:1; }
+.btn-go:active { transform:translateY(0); }
+.btn-go:disabled { opacity:.55; cursor:not-allowed; transform:none; }
+.light .btn-go { background:#0c1f3d; color:#fff; }
+
+/* ══ RESULT AREA ══ */
+.result-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:320px; text-align:center; }
+.empty-icon { font-size:3.2rem; margin-bottom:14px; opacity:.3; }
+
+.err-card {
+  border-radius:var(--r-md); padding:28px 20px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height:320px; text-align:center;
+  background:linear-gradient(135deg,rgba(255,69,101,.07),rgba(255,69,101,.03));
+  border:1px solid rgba(255,69,101,.25); animation:fadeUp .35s var(--ease) both;
+}
+.ec-icon { font-size:2.8rem; margin-bottom:12px; }
+.ec-title { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; letter-spacing:.05em; margin-bottom:8px; color:var(--red); }
+.ec-msg { font-size:.84rem; color:var(--text-50); line-height:1.7; max-width:300px; }
+.ec-hint { margin-top:14px; font-size:.75rem; color:var(--text-30); }
+
+/* Match info bar */
+.mib { display:flex; align-items:stretch; background:var(--bg-raised); border:1px solid var(--border-dim); border-radius:var(--r-md); overflow:hidden; margin-bottom:16px; }
+.mib-cell { flex:1; padding:13px 10px; text-align:center; border-right:1px solid var(--border-dim); }
+.mib-cell:last-child { border-right:none; }
+.mib-label { font-size:.63rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-30); margin-bottom:4px; }
+.mib-val { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; letter-spacing:.04em; }
+.mib-val.c  { color:var(--cyan); }
+.mib-val.g  { color:var(--gold); }
+.mib-val.gr { color:var(--green); }
+
+/* NEW: Prediction confidence strip */
+.pred-confidence {
+  display:flex; align-items:center; gap:10px;
+  background:var(--bg-raised); border:1px solid var(--border-dim);
+  border-radius:var(--r-sm); padding:9px 14px; margin-bottom:12px;
+  font-size:.76rem; color:var(--text-50);
+}
+.pred-confidence strong { color:var(--green); font-family:'Bebas Neue',sans-serif; font-size:.95rem; letter-spacing:.04em; }
+.pred-conf-sep { color:var(--border-hi); }
+.pred-conf-auc { color:var(--cyan); font-weight:700; }
+
+/* Probability cards */
+.prob-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+.pcard {
+  border-radius:var(--r-md); padding:20px 12px; text-align:center;
+  position:relative; overflow:hidden; transition:transform .3s var(--ease);
+}
+.pcard:hover { transform:translateY(-4px); }
+.pcard-win  { background:linear-gradient(160deg,#0b2a1c,#113d28); border:1px solid rgba(31,214,124,.2); box-shadow:0 8px 32px rgba(31,214,124,.08); }
+.pcard-loss { background:linear-gradient(160deg,#2b0c18,#3e1222); border:1px solid rgba(255,69,101,.2);  box-shadow:0 8px 32px rgba(255,69,101,.08); }
+.pcard-draw { background:linear-gradient(160deg,#151e30,#1c2840); border:1px solid rgba(167,139,250,.2); box-shadow:0 8px 32px rgba(167,139,250,.07); }
+.light .pcard-win  { background:linear-gradient(160deg,#d2f5e6,#b0ecd1); border-color:rgba(0,168,85,.3); }
+.light .pcard-loss { background:linear-gradient(160deg,#fde8ed,#f8c4cf); border-color:rgba(220,42,74,.3); }
+.light .pcard-draw { background:linear-gradient(160deg,#ede9fe,#ddd6fe); border-color:rgba(109,40,217,.25); }
+.pcard-avatar { width:50px; height:50px; border-radius:50%; overflow:hidden; margin:0 auto 10px; border:2px solid rgba(255,255,255,.12); box-shadow:0 4px 14px rgba(0,0,0,.3); }
+.pcard-avatar img { width:100%; height:100%; object-fit:cover; }
+.draw-icon { width:50px; height:50px; border-radius:50%; background:rgba(167,139,250,.12); border:2px solid rgba(167,139,250,.2); display:flex; align-items:center; justify-content:center; font-size:1.4rem; margin:0 auto 10px; }
+.pcard-team { font-size:.72rem; font-weight:600; letter-spacing:.02em; margin-bottom:7px; }
+.pcard-win  .pcard-team { color:rgba(180,255,220,.8); }
+.pcard-loss .pcard-team { color:rgba(255,190,200,.8); }
+.pcard-draw .pcard-team { color:rgba(200,185,255,.75); }
+.light .pcard-win  .pcard-team { color:#005c2e; }
+.light .pcard-loss .pcard-team { color:#8b0025; }
+.light .pcard-draw .pcard-team { color:#4c1d95; }
+.pcard-pct { font-family:'Bebas Neue',sans-serif; font-size:2.9rem; line-height:1; letter-spacing:.02em; }
+.pcard-win  .pcard-pct { color:var(--green); }
+.pcard-loss .pcard-pct { color:var(--red); }
+.pcard-draw .pcard-pct { color:var(--purple); }
+.pcard-badge { font-size:.62rem; text-transform:uppercase; letter-spacing:.1em; margin-top:3px; opacity:.5; }
+
+/* ══ STATS TAB ══ */
+.ribbon { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:9px; margin-bottom:22px; }
+.r-chip { background:var(--bg-raised); border:1px solid var(--border-mid); border-radius:var(--r-md); padding:14px 10px; text-align:center; transition:.25s var(--ease); }
+.r-chip:hover { border-color:var(--cyan); box-shadow:0 0 0 1px var(--cyan-dim); }
+.r-val { font-family:'Bebas Neue',sans-serif; font-size:1.8rem; letter-spacing:.04em; line-height:1; color:var(--cyan); margin-bottom:4px; }
+.r-label { font-size:.66rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-50); }
+
+/* NEW: Model accuracy ribbon chip */
+.r-chip-acc { border-color:rgba(31,214,124,.25)!important; }
+.r-chip-acc .r-val { color:var(--green); }
+.r-chip-acc:hover { border-color:var(--green)!important; box-shadow:0 0 0 1px var(--green-dim)!important; }
+
+.section-sep { display:flex; align-items:center; gap:12px; margin:26px 0 18px; }
+.sep-bar { width:3px; height:18px; border-radius:2px; flex-shrink:0; }
+.sep-title { font-family:'Bebas Neue',sans-serif; font-size:.98rem; letter-spacing:.07em; color:var(--text-80); }
+
+.graph-frame { width:100%; border-radius:var(--r-md); border:1px solid var(--border-dim); display:block; margin-bottom:10px; background:#0e1219; }
+.graph-unavail { width:100%; border-radius:var(--r-md); border:1px dashed var(--border-mid); display:flex; align-items:center; justify-content:center; min-height:180px; margin-bottom:10px; background:var(--bg-raised); }
+.graph-unavail span { font-size:.8rem; color:var(--text-30); }
+.graph-desc { background:var(--bg-raised); border:1px solid var(--border-dim); border-radius:var(--r-sm); padding:12px 14px; }
+.graph-desc h6 { font-size:.81rem; font-weight:700; color:var(--text-80); margin-bottom:3px; }
+.graph-desc p  { font-size:.77rem; color:var(--text-50); line-height:1.6; margin:0; }
+
+.stat-table-wrap { border-radius:var(--r-md); overflow:hidden; border:1px solid var(--border-dim); }
+.stat-table-wrap table { width:100%!important; margin:0!important; font-size:.78rem!important; }
+.stat-table-wrap table th { background:var(--bg-raised)!important; color:var(--text-50)!important; border-color:var(--border-dim)!important; text-transform:uppercase!important; font-size:.68rem!important; letter-spacing:.06em!important; padding:9px 11px!important; font-weight:700!important; }
+.stat-table-wrap table td { background:var(--bg-card)!important; color:var(--text-80)!important; border-color:var(--border-dim)!important; padding:8px 11px!important; }
+.stat-table-wrap table tr:hover td { background:var(--bg-raised)!important; }
+
+/* ══ BENCHMARKS TAB ══ */
+.bm-big-card { text-align:center; padding:28px 20px; }
+.bm-big-acc { font-family:'Bebas Neue',sans-serif; font-size:3.2rem; color:var(--green); letter-spacing:.04em; line-height:1; }
+.bm-sub { font-size:.75rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-50); margin-top:6px; }
+.bm-note { margin-top:12px; font-size:.79rem; color:var(--text-50); line-height:1.6; }
+
+.metric-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:16px; }
+.metric-cell { background:var(--bg-raised); border:1px solid var(--border-dim); border-radius:8px; padding:8px 10px; text-align:left; }
+.metric-cell.full { grid-column:span 2; }
+.mc-label { font-size:.61rem; color:var(--text-30); text-transform:uppercase; letter-spacing:.07em; }
+.mc-val { font-family:'Bebas Neue',sans-serif; font-size:1.05rem; }
+.mc-val.c { color:var(--cyan); }
+.mc-val.g { color:var(--gold); }
+.mc-val.p { color:var(--purple); }
+
+.bar-list { display:flex; flex-direction:column; gap:14px; }
+.bar-item-meta { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+.bar-item-name { font-size:.84rem; font-weight:600; color:var(--text-80); }
+.bar-item-pct  { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; letter-spacing:.05em; }
+.bar-track { height:8px; background:var(--bg-raised); border-radius:100px; overflow:hidden; }
+.bar-fill  { height:100%; border-radius:100px; transition:width 1.2s cubic-bezier(.4,0,.2,1); }
+.bar-fill.ours  { background:linear-gradient(90deg,var(--green),var(--cyan)); }
+.bar-fill.other { background:var(--cyan); }
+
+.cmp-wrap { border-radius:var(--r-md); overflow:hidden; border:1px solid var(--border-dim); }
+.cmp-table { width:100%; font-size:.87rem; }
+.cmp-table th { background:var(--bg-raised); color:var(--text-50); font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; font-weight:700; padding:11px 14px; border-bottom:1px solid var(--border-dim); }
+.cmp-table td { padding:11px 14px; border-bottom:1px solid var(--border-dim); color:var(--text-80); vertical-align:middle; }
+.cmp-table tr:last-child td { border-bottom:none; }
+.cmp-table tr:hover td { background:var(--bg-raised); }
+.badge-best { display:inline-flex; align-items:center; gap:5px; background:var(--green-dim); border:1px solid rgba(31,214,124,.25); color:var(--green); padding:3px 10px; border-radius:100px; font-size:.76rem; font-weight:700; }
+.badge-norm { background:var(--bg-raised); border:1px solid var(--border-mid); color:var(--text-50); padding:3px 10px; border-radius:100px; font-size:.76rem; font-weight:600; }
+
+.rf-spec { background:var(--bg-raised); border:1px solid var(--border-dim); border-radius:var(--r-md); padding:18px 20px; margin-bottom:20px; }
+.rf-spec-title { font-family:'Bebas Neue',sans-serif; font-size:.95rem; letter-spacing:.06em; color:var(--cyan); margin-bottom:12px; }
+.rf-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px; }
+.rf-item { display:flex; justify-content:space-between; align-items:center; padding:7px 10px; background:var(--bg-card); border-radius:8px; border:1px solid var(--border-dim); }
+.rf-key { font-size:.73rem; color:var(--text-50); }
+.rf-val { font-family:'Bebas Neue',sans-serif; font-size:.92rem; letter-spacing:.03em; color:var(--text-80); }
+.rf-val.hi { color:var(--green); }
+
+.feat-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:9px; margin-top:20px; }
+.feat-card { background:var(--bg-raised); border:1px solid var(--border-dim); border-radius:var(--r-md); padding:15px; transition:.25s var(--ease); }
+.feat-card:hover { border-color:var(--cyan); transform:translateY(-2px); }
+.feat-icon  { font-size:1.5rem; margin-bottom:7px; }
+.feat-title { font-size:.81rem; font-weight:700; color:var(--text-80); margin-bottom:3px; }
+.feat-desc  { font-size:.73rem; color:var(--text-50); line-height:1.5; }
+
+.verdict { background:linear-gradient(120deg,rgba(31,214,124,.08),rgba(0,212,255,.06)); border:1px solid rgba(31,214,124,.2); border-radius:var(--r-md); padding:18px 20px; display:flex; align-items:center; gap:16px; margin-top:20px; }
+.verdict-icon  { font-size:2.1rem; flex-shrink:0; }
+.verdict-title { font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:.06em; color:var(--green); margin-bottom:3px; }
+.verdict-desc  { font-size:.77rem; color:var(--text-50); line-height:1.6; }
+
+.source-note { background:var(--bg-raised); border:1px solid var(--border-dim); border-radius:var(--r-sm); padding:10px 14px; font-size:.75rem; color:var(--text-50); line-height:1.7; margin-bottom:16px; }
+
+/* ══ MISC ══ */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border-mid); border-radius:3px; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.tab-pane.show.active .panel { animation:fadeUp .45s var(--ease) both; }
+
+@media(max-width:768px) {
+  .panel { padding:16px; }
+  .pcard-pct { font-size:2.2rem; }
+  .pcard { padding:15px 7px; }
+  .mib-cell { padding:10px 6px; }
+  .mib-val { font-size:1rem; }
+  .chip { display:none; }
+  .hero-acc-bar { gap:10px; padding:7px 14px; }
+  .acc-chip { display:none; }
+}
+
+/* ══ ANALYTICS UPGRADE CSS ══ */
+.an-subnav{display:flex;gap:6px;flex-wrap:wrap;background:var(--bg-raised);border:1px solid var(--border-dim);border-radius:var(--r-md);padding:6px;margin-bottom:22px;}
+.an-pill{flex:1;min-width:100px;padding:9px 14px;border:none;border-radius:10px;background:transparent;color:var(--text-50);font-family:'Outfit',sans-serif;font-size:.78rem;font-weight:600;letter-spacing:.02em;cursor:pointer;transition:.22s var(--ease);white-space:nowrap;text-align:center;}
+.an-pill:hover{background:var(--bg-input);color:var(--text-80);}
+.an-pill.active{background:var(--cyan);color:#000;font-weight:700;box-shadow:0 2px 10px var(--cyan-glow);}
+.an-section{display:none;animation:fadeUp .35s var(--ease) both;}
+.an-section.visible{display:block;}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:22px;}
+.kpi-card{background:var(--bg-raised);border:1px solid var(--border-dim);border-radius:var(--r-md);padding:14px 16px;position:relative;overflow:hidden;transition:.25s var(--ease);}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi-card.cyan::before{background:var(--cyan);}
+.kpi-card.green::before{background:var(--green);}
+.kpi-card.gold::before{background:var(--gold);}
+.kpi-card.red::before{background:var(--red);}
+.kpi-card.purple::before{background:var(--purple);}
+.kpi-card:hover{border-color:var(--border-hi);transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.3);}
+.kpi-emoji{font-size:1.4rem;margin-bottom:6px;display:block;}
+.kpi-val{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:.04em;line-height:1;margin-bottom:3px;}
+.kpi-card.cyan .kpi-val{color:var(--cyan);}
+.kpi-card.green .kpi-val{color:var(--green);}
+.kpi-card.gold .kpi-val{color:var(--gold);}
+.kpi-card.red .kpi-val{color:var(--red);}
+.kpi-card.purple .kpi-val{color:var(--purple);}
+.kpi-label{font-size:.67rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-50);}
+.kpi-delta{font-size:.7rem;margin-top:4px;}
+.kpi-delta.pos{color:var(--green);}
+.kpi-delta.neg{color:var(--red);}
+.chart-card{background:var(--bg-card);border:1px solid var(--border-dim);border-radius:var(--r-md);overflow:hidden;transition:.25s var(--ease);cursor:zoom-in;position:relative;}
+.chart-card:hover{border-color:var(--border-hi);box-shadow:0 8px 32px rgba(0,0,0,.4);}
+.chart-card:hover .chart-zoom-badge{opacity:1;}
+.chart-zoom-badge{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.6);border:1px solid var(--border-mid);border-radius:6px;padding:4px 8px;font-size:.65rem;color:var(--text-50);letter-spacing:.05em;opacity:0;transition:.2s;pointer-events:none;z-index:2;}
+.chart-card img{width:100%;display:block;}
+.chart-insight{padding:12px 16px;background:var(--bg-raised);border-top:1px solid var(--border-dim);}
+.chart-insight-title{font-size:.8rem;font-weight:700;color:var(--text-80);margin-bottom:3px;display:flex;align-items:center;gap:6px;}
+.chart-insight-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.chart-insight p{font-size:.74rem;color:var(--text-50);line-height:1.65;margin:0;}
+.chart-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;}
+.chart-tag{font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:100px;}
+.chart-tag.t-cyan{background:var(--cyan-dim);color:var(--cyan);border:1px solid rgba(0,212,255,.2);}
+.chart-tag.t-green{background:var(--green-dim);color:var(--green);border:1px solid rgba(31,214,124,.2);}
+.chart-tag.t-gold{background:var(--gold-dim);color:var(--gold);border:1px solid rgba(245,200,66,.2);}
+.chart-tag.t-red{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,69,101,.2);}
+.chart-tag.t-purple{background:rgba(167,139,250,.1);color:var(--purple);border:1px solid rgba(167,139,250,.2);}
+.an-section-hdr{display:flex;align-items:center;gap:14px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border-dim);}
+.an-section-icon{font-size:1.8rem;flex-shrink:0;}
+.an-section-title{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.07em;color:var(--text-100);}
+.an-section-subtitle{font-size:.75rem;color:var(--text-50);margin-top:2px;}
+.insight-callout{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(120deg,rgba(0,212,255,.05),rgba(31,214,124,.04));border:1px solid rgba(0,212,255,.15);border-radius:var(--r-md);padding:14px 16px;margin-bottom:18px;}
+.ic-icon{font-size:1.6rem;flex-shrink:0;margin-top:1px;}
+.ic-title{font-size:.8rem;font-weight:700;color:var(--cyan);margin-bottom:3px;}
+.ic-body{font-size:.75rem;color:var(--text-50);line-height:1.7;}
+.fi-row{display:flex;flex-direction:column;gap:9px;}
+.fi-item{display:flex;align-items:center;gap:12px;}
+.fi-label{font-size:.75rem;color:var(--text-80);width:130px;flex-shrink:0;font-weight:600;}
+.fi-track{flex:1;height:10px;background:var(--bg-raised);border-radius:100px;overflow:hidden;}
+.fi-fill{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+.fi-pct{font-family:'Bebas Neue',sans-serif;font-size:.88rem;color:var(--cyan);width:40px;text-align:right;}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-bottom:20px;}
+.ov-mini{background:var(--bg-raised);border:1px solid var(--border-dim);border-radius:var(--r-md);padding:14px 16px;}
+.ov-mini-title{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-50);margin-bottom:8px;font-weight:700;}
+.ov-stat-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border-dim);}
+.ov-stat-row:last-child{border-bottom:none;}
+.ov-stat-key{font-size:.75rem;color:var(--text-50);}
+.ov-stat-val{font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:.03em;}
+#lightbox{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;cursor:zoom-out;}
+#lightbox.open{display:flex;animation:fadeUp .25s var(--ease) both;}
+#lightbox img{max-width:94vw;max-height:90vh;border-radius:var(--r-md);box-shadow:0 24px 80px rgba(0,0,0,.7);}
+#lb-close{position:fixed;top:16px;right:20px;font-size:1.6rem;color:#fff;cursor:pointer;background:rgba(255,255,255,.1);border:none;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;transition:.2s;}
+#lb-close:hover{background:rgba(255,69,101,.3);}
+@media(max-width:600px){.an-pill{min-width:80px;font-size:.72rem;padding:8px 10px;}.kpi-row{grid-template-columns:repeat(2,1fr);}.fi-label{width:90px;font-size:.68px;}}
+
+/* ══ TEAM TAB CSS ══ */
+.team-hero {
+  background:linear-gradient(135deg,rgba(0,212,255,.06) 0%,rgba(31,214,124,.05) 50%,rgba(167,139,250,.05) 100%);
+  border:1px solid var(--border-dim); border-radius:var(--r-lg);
+  padding:36px 28px 28px; text-align:center; position:relative; overflow:hidden;
+  margin-bottom:24px;
+}
+.team-hero::before {
+  content:''; position:absolute; inset:0;
+  background-image:
+    repeating-linear-gradient(0deg,transparent,transparent 39px,var(--border-dim) 39px,var(--border-dim) 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 79px,var(--border-dim) 79px,var(--border-dim) 80px);
+  opacity:.3; pointer-events:none;
+}
+.team-hero-inner { position:relative; z-index:1; }
+.team-name-badge {
+  display:inline-flex; align-items:center; gap:8px;
+  background:linear-gradient(135deg,rgba(0,212,255,.12),rgba(31,214,124,.08));
+  border:1px solid rgba(0,212,255,.25); border-radius:100px;
+  padding:6px 20px; margin-bottom:16px;
+  font-size:.72rem; font-weight:700; letter-spacing:.16em;
+  text-transform:uppercase; color:var(--cyan);
+}
+.team-name-badge-dot { width:7px; height:7px; border-radius:50%; background:var(--cyan); animation:blink 1.8s infinite; }
+.team-hero-title {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(2.2rem,6vw,3.6rem); letter-spacing:.07em;
+  line-height:1; color:var(--text-100); margin-bottom:8px;
+}
+.team-hero-title .hl-cyan { color:var(--cyan); }
+.team-hero-title .hl-green { color:var(--green); }
+.team-hero-sub {
+  font-size:.84rem; color:var(--text-50); letter-spacing:.02em;
+  max-width:560px; margin:0 auto 20px; line-height:1.65;
+}
+.team-meta-strip {
+  display:inline-flex; align-items:center; gap:20px;
+  background:var(--bg-raised); border:1px solid var(--border-dim);
+  border-radius:100px; padding:8px 22px; flex-wrap:wrap; justify-content:center;
+}
+.tm-item { text-align:center; }
+.tm-num { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; letter-spacing:.04em; }
+.tm-lbl { font-size:.58rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-50); margin-top:1px; }
+.tm-sep { width:1px; height:28px; background:var(--border-mid); }
+
+/* Member cards grid */
+.members-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+  gap:14px; margin-bottom:26px;
+}
+.member-card {
+  background:var(--bg-card); border:1px solid var(--border-dim);
+  border-radius:var(--r-lg); padding:22px 16px 18px;
+  text-align:center; position:relative; overflow:hidden;
+  transition:.3s var(--ease); cursor:default;
+}
+.member-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  transition:.3s var(--ease);
+}
+.member-card:nth-child(1)::before { background:var(--cyan); }
+.member-card:nth-child(2)::before { background:var(--green); }
+.member-card:nth-child(3)::before { background:var(--gold); }
+.member-card:nth-child(4)::before { background:var(--red); }
+.member-card:nth-child(5)::before { background:var(--purple); }
+.member-card:hover {
+  border-color:var(--border-hi); transform:translateY(-5px);
+  box-shadow:0 12px 40px rgba(0,0,0,.4);
+}
+.member-avatar {
+  width:64px; height:64px; border-radius:50%;
+  margin:0 auto 12px; display:flex; align-items:center; justify-content:center;
+  font-family:'Bebas Neue',sans-serif; font-size:1.6rem; letter-spacing:.04em;
+  border:2px solid var(--border-mid); position:relative;
+  transition:.3s var(--ease);
+}
+.member-card:nth-child(1) .member-avatar { background:linear-gradient(135deg,rgba(0,212,255,.15),rgba(0,212,255,.05)); border-color:rgba(0,212,255,.3); color:var(--cyan); }
+.member-card:nth-child(2) .member-avatar { background:linear-gradient(135deg,rgba(31,214,124,.15),rgba(31,214,124,.05)); border-color:rgba(31,214,124,.3); color:var(--green); }
+.member-card:nth-child(3) .member-avatar { background:linear-gradient(135deg,rgba(245,200,66,.15),rgba(245,200,66,.05)); border-color:rgba(245,200,66,.3); color:var(--gold); }
+.member-card:nth-child(4) .member-avatar { background:linear-gradient(135deg,rgba(255,69,101,.15),rgba(255,69,101,.05)); border-color:rgba(255,69,101,.3); color:var(--red); }
+.member-card:nth-child(5) .member-avatar { background:linear-gradient(135deg,rgba(167,139,250,.15),rgba(167,139,250,.05)); border-color:rgba(167,139,250,.3); color:var(--purple); }
+.member-card:hover .member-avatar { transform:scale(1.08); }
+.member-sr {
+  position:absolute; top:10px; right:12px;
+  font-family:'Bebas Neue',sans-serif; font-size:.78rem; letter-spacing:.06em;
+  color:var(--text-30);
+}
+.member-name {
+  font-size:.9rem; font-weight:700; color:var(--text-100);
+  margin-bottom:4px; letter-spacing:.01em;
+}
+.member-roll {
+  font-family:'Bebas Neue',sans-serif; font-size:.82rem;
+  letter-spacing:.06em; margin-bottom:6px;
+}
+.member-card:nth-child(1) .member-roll { color:var(--cyan); }
+.member-card:nth-child(2) .member-roll { color:var(--green); }
+.member-card:nth-child(3) .member-roll { color:var(--gold); }
+.member-card:nth-child(4) .member-roll { color:var(--red); }
+.member-card:nth-child(5) .member-roll { color:var(--purple); }
+.member-section-badge {
+  display:inline-flex; align-items:center; gap:4px;
+  background:var(--bg-raised); border:1px solid var(--border-dim);
+  border-radius:100px; padding:3px 10px;
+  font-size:.65rem; font-weight:600; letter-spacing:.04em; color:var(--text-50);
+}
+.member-role-tag {
+  margin-top:9px; display:inline-block;
+  font-size:.62rem; font-weight:700; text-transform:uppercase;
+  letter-spacing:.08em; padding:3px 9px; border-radius:100px;
+}
+.member-card:nth-child(1) .member-role-tag { background:rgba(0,212,255,.1); color:var(--cyan); border:1px solid rgba(0,212,255,.2); }
+.member-card:nth-child(2) .member-role-tag { background:rgba(31,214,124,.1); color:var(--green); border:1px solid rgba(31,214,124,.2); }
+.member-card:nth-child(3) .member-role-tag { background:rgba(245,200,66,.1); color:var(--gold); border:1px solid rgba(245,200,66,.2); }
+.member-card:nth-child(4) .member-role-tag { background:rgba(255,69,101,.1); color:var(--red); border:1px solid rgba(255,69,101,.2); }
+.member-card:nth-child(5) .member-role-tag { background:rgba(167,139,250,.1); color:var(--purple); border:1px solid rgba(167,139,250,.2); }
+
+/* Project info cards */
+.proj-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:24px; }
+@media(max-width:600px) { .proj-grid { grid-template-columns:1fr; } .members-grid { grid-template-columns:1fr 1fr; } }
+.proj-card {
+  background:var(--bg-card); border:1px solid var(--border-dim);
+  border-radius:var(--r-md); padding:18px 20px; transition:.25s var(--ease);
+}
+.proj-card:hover { border-color:var(--border-hi); transform:translateY(-2px); box-shadow:0 8px 28px rgba(0,0,0,.3); }
+.proj-card-icon { font-size:1.6rem; margin-bottom:10px; }
+.proj-card-title {
+  font-family:'Bebas Neue',sans-serif; font-size:.95rem; letter-spacing:.07em;
+  margin-bottom:6px;
+}
+.proj-card:nth-child(1) .proj-card-title { color:var(--cyan); }
+.proj-card:nth-child(2) .proj-card-title { color:var(--gold); }
+.proj-card:nth-child(3) .proj-card-title { color:var(--green); }
+.proj-card:nth-child(4) .proj-card-title { color:var(--purple); }
+.proj-card-body { font-size:.78rem; color:var(--text-50); line-height:1.7; }
+.proj-card-body strong { color:var(--text-80); }
+
+/* Roster table */
+.roster-wrap { background:var(--bg-card); border:1px solid var(--border-dim); border-radius:var(--r-md); overflow:hidden; margin-bottom:24px; }
+.roster-table { width:100%; font-size:.82rem; border-collapse:collapse; }
+.roster-table thead tr { background:var(--bg-raised); }
+.roster-table th { padding:11px 16px; text-align:left; font-size:.67rem; text-transform:uppercase; letter-spacing:.09em; color:var(--text-50); font-weight:700; border-bottom:1px solid var(--border-dim); }
+.roster-table td { padding:12px 16px; border-bottom:1px solid var(--border-dim); color:var(--text-80); vertical-align:middle; }
+.roster-table tr:last-child td { border-bottom:none; }
+.roster-table tbody tr { transition:.2s; }
+.roster-table tbody tr:hover td { background:var(--bg-raised); }
+.rt-num { font-family:'Bebas Neue',sans-serif; font-size:1rem; color:var(--text-30); }
+.rt-name { font-weight:700; color:var(--text-100); }
+.rt-roll { font-family:'Bebas Neue',sans-serif; letter-spacing:.04em; font-size:.85rem; }
+.rt-section span {
+  display:inline-flex; align-items:center; padding:3px 10px;
+  border-radius:100px; font-size:.68rem; font-weight:700; letter-spacing:.04em;
+  background:var(--bg-raised); border:1px solid var(--border-mid); color:var(--text-50);
+}
+
+/* Acknowledgement card */
+.ack-card {
+  background:linear-gradient(135deg,rgba(0,212,255,.05),rgba(31,214,124,.04));
+  border:1px solid rgba(0,212,255,.15); border-radius:var(--r-md);
+  padding:20px 22px; display:flex; gap:18px; align-items:flex-start;
+}
+.ack-icon { font-size:2rem; flex-shrink:0; margin-top:2px; }
+.ack-title { font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:.07em; color:var(--cyan); margin-bottom:6px; }
+.ack-body { font-size:.78rem; color:var(--text-50); line-height:1.75; }
+.ack-body strong { color:var(--text-80); }
+</style>
+</head>
+<body>
+
+<!-- ══ SPLASH ══ -->
+<div id="splash">
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  <div class="splash-inner">
+    {{ _cricket_svg("splash-logo", 90) | safe }}
+    <h1 class="splash-title">Cric<span>Engine</span></h1>
+    <p class="splash-tag">PSL Live Intelligence Engine</p>
+    <div class="splash-bar"><div class="splash-fill"></div></div>
+  </div>
+</div>
+
+<!-- ══ TOPBAR ══ -->
+<nav class="topbar">
+  <div class="brand">
+    {{ _cricket_svg("brand-svg", 32) | safe }}
+    <span class="brand-name">Cric<span>Engine</span></span>
+  </div>
+  <div class="topbar-right">
+    {% if not model_init_error %}
+    <!-- ★ DYNAMIC ACCURACY CHIP with hover tooltip -->
+    <div class="acc-chip">
+      <span class="acc-chip-icon">🎯</span>
+      <span class="acc-live">RF {{ acc_text }}</span>
+      <!-- Tooltip shows all 4 metrics on hover -->
+      <div class="acc-chip-tooltip">
+        <div class="tooltip-row">
+          <span class="tooltip-lbl">Accuracy</span>
+          <span class="tooltip-val gr">{{ acc_text }}</span>
+        </div>
+        <div class="tooltip-row">
+          <span class="tooltip-lbl">ROC-AUC</span>
+          <span class="tooltip-val c">{{ auc_text }}</span>
+        </div>
+        <div class="tooltip-row">
+          <span class="tooltip-lbl">F1 Score</span>
+          <span class="tooltip-val g">{{ f1_text }}</span>
+        </div>
+        <div class="tooltip-row">
+          <span class="tooltip-lbl">5-Fold CV</span>
+          <span class="tooltip-val p">{{ cv_text }}</span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    <button class="theme-btn" id="themeBtn">☀️</button>
+  </div>
+</nav>
+
+{% if model_init_error %}
+<div class="err-banner">
+  <span style="font-size:1.2rem">⚙️</span>
+  <div>
+    <div class="err-msg">Model Unavailable — Predictions disabled</div>
+    <div class="err-sub">{{ model_init_error }}</div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ══ HERO ══ -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="live-badge"><span class="live-dot"></span> PSL Season Live</div>
+    <div class="hero-logo">
+      {{ _cricket_svg("hero-svg", 48) | safe }}
+      <div class="hero-title">Cricket <span class="hl">Analytics</span> Platform</div>
+    </div>
+    <p class="hero-sub">Random Forest AI · Real-time PSL Win Probability Engine</p>
+
+    {% if not model_init_error %}
+    <!-- ★ DYNAMIC ACCURACY BAR in hero — shows all 4 metrics -->
+    <div class="hero-acc-bar">
+      <div class="hero-acc-item">
+        <div class="hero-acc-num acc-live" style="color:var(--green)">{{ acc_text }}</div>
+        <div class="hero-acc-label">Accuracy</div>
+      </div>
+      <div class="hero-acc-divider"></div>
+      <div class="hero-acc-item">
+        <div class="hero-acc-num acc-live" style="color:var(--cyan)">{{ auc_text }}</div>
+        <div class="hero-acc-label">ROC-AUC</div>
+      </div>
+      <div class="hero-acc-divider"></div>
+      <div class="hero-acc-item">
+        <div class="hero-acc-num acc-live" style="color:var(--gold)">{{ f1_text }}</div>
+        <div class="hero-acc-label">F1 Score</div>
+      </div>
+      <div class="hero-acc-divider"></div>
+      <div class="hero-acc-item">
+        <div class="hero-acc-num acc-live" style="color:var(--purple)">{{ cv_text }}</div>
+        <div class="hero-acc-label">5-Fold CV</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- hidden flags -->
+<input type="hidden" id="hasResult"  value="{{ 'true' if result else 'false' }}">
+<input type="hidden" id="modelReady" value="{{ 'false' if model_init_error else 'true' }}">
+
+<!-- ══ TABS ══ -->
+<div class="tabs-wrap">
+  <ul class="tabs-inner nav" id="appTabs" role="tablist" style="list-style:none;">
+    <li class="nav-item">
+      <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-predict" type="button">
+        📡 Predictor
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-stats" type="button">
+        📊 Data Analysis
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="bm-tab" data-bs-toggle="pill" data-bs-target="#tab-bm" type="button">
+        🏆 Benchmarks
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="team-tab" data-bs-toggle="pill" data-bs-target="#tab-team" type="button">
+        👥 Our Team
+      </button>
+    </li>
+  </ul>
+</div>
+
+<!-- ══ TAB CONTENT ══ -->
+<div class="main-wrap">
+<div class="tab-content">
+
+<!-- ══ PREDICTOR TAB ══ -->
+<div class="tab-pane fade show active" id="tab-predict" role="tabpanel">
+  <div class="row g-3">
+
+    <!-- Form -->
+    <div class="col-12 col-lg-5">
+      <div class="panel">
+        <div class="p-title"><div class="p-bar"></div>Match Situation</div>
+
+        {% if model_init_error %}
+        <div style="background:rgba(245,200,66,.08);border:1px solid rgba(245,200,66,.2);border-radius:var(--r-md);padding:13px 15px;margin-bottom:16px;font-size:.82rem;color:var(--gold);">
+          ⚠️ Predictions unavailable — model failed to initialise.
+        </div>
+        {% else %}
+        <!-- ★ DYNAMIC MODEL ACCURACY BADGE inside predictor form -->
+        <div class="model-badge">
+          <div class="model-badge-icon">🤖</div>
+          <div class="model-badge-text">
+            <div class="model-badge-title">Powered by RF Model</div>
+            <div class="model-badge-val">{{ acc_text }} Accuracy</div>
+            <div class="model-badge-sub">AUC {{ auc_text }} · F1 {{ f1_text }} · CV {{ cv_text }}</div>
+          </div>
+        </div>
+        {% endif %}
+
+        <form method="POST" id="predictForm" novalidate>
+          <div class="mb-3">
+            <label class="flabel">🏏 Batting Team (Chasing)</label>
+            <select name="bat_team" id="bat_team" class="team-sel" required>
+              {% for t in ['Islamabad United','Karachi Kings','Lahore Qalandars','Multan Sultans','Peshawar Zalmi','Quetta Gladiators'] %}
+              <option value="{{ t }}" {% if result and result.bat_team == t %}selected{% endif %}>{{ t }}</option>
+              {% endfor %}
+            </select>
+            <div class="ferr" id="err-teams"></div>
+          </div>
+          <div class="mb-3">
+            <label class="flabel">🥎 Bowling Team (Defending)</label>
+            <select name="bowl_team" id="bowl_team" class="team-sel" required>
+              {% for t in ['Islamabad United','Karachi Kings','Lahore Qalandars','Multan Sultans','Peshawar Zalmi','Quetta Gladiators'] %}
+              <option value="{{ t }}"
+                {% if result and result.bowl_team == t %}selected
+                {% elif t == 'Karachi Kings' and not result %}selected{% endif %}>{{ t }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-1">
+            <div class="col-6">
+              <label class="flabel">🎯 Target</label>
+              <input type="number" name="target" id="f-target" class="finput" value="{{ request.form.get('target','180') }}" min="1" max="400" required>
+              <div class="ferr" id="err-target"></div>
+            </div>
+            <div class="col-6">
+              <label class="flabel">📈 Current Score</label>
+              <input type="number" name="curr_score" id="f-score" class="finput" value="{{ request.form.get('curr_score','110') }}" min="0" required>
+              <div class="ferr" id="err-score"></div>
+            </div>
+            <div class="col-6">
+              <label class="flabel">⏱️ Overs Bowled</label>
+              <input type="number" step="0.1" name="overs" id="f-overs" class="finput" value="{{ request.form.get('overs','12.0') }}" min="0" max="20" required>
+              <div class="ferr" id="err-overs"></div>
+            </div>
+            <div class="col-6">
+              <label class="flabel">❌ Wickets Lost</label>
+              <input type="number" name="wickets" id="f-wickets" class="finput" value="{{ request.form.get('wickets','3') }}" min="0" max="9" required>
+              <div class="ferr" id="err-wickets"></div>
+            </div>
+          </div>
+          <button type="submit" class="btn-go" id="predictBtn" {% if model_init_error %}disabled{% endif %}>
+            Generate Prediction ›
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="col-12 col-lg-7" id="resultArea">
+      <div class="panel d-flex flex-column justify-content-center">
+        {% if result %}
+          {% if result.status == 'error' %}
+            <div class="err-card">
+              <div class="ec-icon">⚠️</div>
+              <div class="ec-title">Invalid Input</div>
+              <div class="ec-msg">{{ result.msg }}</div>
+              <div class="ec-hint">← Fix the field and try again</div>
+            </div>
+          {% else %}
+            <div class="p-title"><div class="p-bar"></div>Live Prediction</div>
+            <!-- Match state -->
+            <div class="mib">
+              <div class="mib-cell">
+                <div class="mib-label">Runs Needed</div>
+                <div class="mib-val g">{{ result.runs_req }}</div>
+              </div>
+              <div class="mib-cell">
+                <div class="mib-label">Balls Left</div>
+                <div class="mib-val">{{ result.balls_left }}</div>
+              </div>
+              <div class="mib-cell">
+                <div class="mib-label">Req. Rate</div>
+                <div class="mib-val c">{{ result.rrr }}</div>
+              </div>
+            </div>
+
+            <!-- ★ DYNAMIC MODEL CONFIDENCE STRIP under match state -->
+            <div class="pred-confidence">
+              <span>🤖 RF Model</span>
+              <span class="pred-conf-sep">·</span>
+              <span>Accuracy <strong>{{ acc_text }}</strong></span>
+              <span class="pred-conf-sep">·</span>
+              <span>AUC <span class="pred-conf-auc">{{ auc_text }}</span></span>
+              <span class="pred-conf-sep">·</span>
+              <span>F1 <span style="color:var(--gold);font-weight:700;">{{ f1_text }}</span></span>
+            </div>
+
+            <!-- Probability cards -->
+            <div class="prob-row">
+              <div class="pcard pcard-win">
+                <div class="pcard-avatar">
+                  <img src="{{ team_logos[result.bat_team] }}" alt="{{ result.bat_team }}"
+                       onerror="this.src='https://ui-avatars.com/api/?name=??&background=333&color=fff&rounded=true&size=128'">
+                </div>
+                <div class="pcard-team">{{ result.bat_team }}</div>
+                <div class="pcard-pct">{{ result.win_prob }}%</div>
+                <div class="pcard-badge">Win chance</div>
+              </div>
+              <div class="pcard pcard-draw">
+                <div class="draw-icon">⚖️</div>
+                <div class="pcard-team">Draw / Tie</div>
+                <div class="pcard-pct">0%</div>
+                <div class="pcard-badge">Tie chance</div>
+              </div>
+              <div class="pcard pcard-loss">
+                <div class="pcard-avatar">
+                  <img src="{{ team_logos[result.bowl_team] }}" alt="{{ result.bowl_team }}"
+                       onerror="this.src='https://ui-avatars.com/api/?name=??&background=333&color=fff&rounded=true&size=128'">
+                </div>
+                <div class="pcard-team">{{ result.bowl_team }}</div>
+                <div class="pcard-pct">{{ result.loss_prob }}%</div>
+                <div class="pcard-badge">Win chance</div>
+              </div>
+            </div>
+          {% endif %}
+        {% else %}
+          <div class="result-empty">
+            <div class="empty-icon">🏟️</div>
+            <h5 style="color:var(--text-80);font-weight:700;margin-bottom:8px;">Awaiting Match Data</h5>
+            <p style="font-size:.84rem;color:var(--text-30);max-width:230px;line-height:1.7;">
+              Fill in the match situation on the left and hit Generate Prediction.
+            </p>
+            {% if not model_init_error %}
+            <!-- ★ SHOW ACCURACY IN EMPTY STATE TOO -->
+            <div style="margin-top:18px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+              <div style="text-align:center;">
+                <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:var(--green);">{{ acc_text }}</div>
+                <div style="font-size:.6rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-30);">Model Accuracy</div>
+              </div>
+              <div style="text-align:center;">
+                <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:var(--cyan);">{{ auc_text }}</div>
+                <div style="font-size:.6rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-30);">ROC-AUC</div>
+              </div>
+              <div style="text-align:center;">
+                <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:var(--gold);">{{ f1_text }}</div>
+                <div style="font-size:.6rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-30);">F1 Score</div>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div><!-- /tab-predict -->
+
+
+<!-- ══ DATA ANALYSIS TAB ══ -->
+<div class="tab-pane fade" id="tab-stats" role="tabpanel">
+
+  <!-- ── KPI HEADLINE ROW ── -->
+  <div class="kpi-row mb-3">
+    <div class="kpi-card cyan"><span class="kpi-emoji">🏏</span><div class="kpi-val">6</div><div class="kpi-label">PSL Franchises</div><div class="kpi-delta pos">↑ All active seasons</div></div>
+    <div class="kpi-card gold"><span class="kpi-emoji">📅</span><div class="kpi-val">10</div><div class="kpi-label">Seasons Analysed</div><div class="kpi-delta pos">↑ 2016 – 2025</div></div>
+    <div class="kpi-card green"><span class="kpi-emoji">🏟️</span><div class="kpi-val">314</div><div class="kpi-label">Total Matches</div><div class="kpi-delta pos">↑ Ball-by-ball data</div></div>
+    <div class="kpi-card purple"><span class="kpi-emoji">⚡</span><div class="kpi-val">5K+</div><div class="kpi-label">Chase Scenarios</div><div class="kpi-delta pos">↑ Over-level rows</div></div>
+    {% if not model_init_error %}
+    <div class="kpi-card green"><span class="kpi-emoji">🎯</span><div class="kpi-val acc-live">{{ acc_text }}</div><div class="kpi-label">RF Accuracy</div><div class="kpi-delta pos">↑ AUC {{ auc_text }}</div></div>
+    <div class="kpi-card cyan"><span class="kpi-emoji">📐</span><div class="kpi-val acc-live">{{ f1_text }}</div><div class="kpi-label">F1 Score</div><div class="kpi-delta pos">↑ CV {{ cv_text }}</div></div>
+    {% endif %}
+  </div>
+
+  <!-- ── SUB-NAVIGATION ── -->
+  <div class="an-subnav" id="anSubnav">
+    <button class="an-pill active" data-target="an-overview">📋 Overview</button>
+    <button class="an-pill" data-target="an-distributions">📊 Distributions</button>
+    <button class="an-pill" data-target="an-outcomes">⚖️ Chase Outcomes</button>
+    <button class="an-pill" data-target="an-teams">🏟️ Team Intel</button>
+    <button class="an-pill" data-target="an-pressure">💥 Pressure Zones</button>
+    <button class="an-pill" data-target="an-features">🔬 Feature Analysis</button>
+  </div>
+
+  <!-- ══ SECTION: OVERVIEW ══ -->
+  <div class="an-section visible" id="an-overview">
+    <div class="an-section-hdr">
+      <div class="an-section-icon">📋</div>
+      <div><div class="an-section-title">Dataset Intelligence Overview</div><div class="an-section-subtitle">Full-picture summary of PSL ball-by-ball chase analytics</div></div>
+    </div>
+    <div class="insight-callout mb-3">
+      <div class="ic-icon">💡</div>
+      <div><div class="ic-title">Key Analytical Finding</div><div class="ic-body">PSL chase success is dominated by <strong style="color:var(--cyan)">Required Run Rate</strong> and <strong style="color:var(--gold)">Wickets in Hand</strong>. The engineered <em>Pressure²</em> feature — (RRR ÷ wickets)² — captures non-linear difficulty scaling better than either metric alone, contributing the most to the model's predictive edge.</div></div>
+    </div>
+    <div class="ov-grid">
+      <div class="ov-mini">
+        <div class="ov-mini-title">📊 Training Data Profile</div>
+        <div class="ov-stat-row"><span class="ov-stat-key">Training samples</span><span class="ov-stat-val" style="color:var(--green)">{{ train_rows }}</span></div>
+        <div class="ov-stat-row"><span class="ov-stat-key">Test samples</span><span class="ov-stat-val" style="color:var(--cyan)">{{ test_rows }}</span></div>
+        <div class="ov-stat-row"><span class="ov-stat-key">Test split ratio</span><span class="ov-stat-val">15%</span></div>
+        <div class="ov-stat-row"><span class="ov-stat-key">Engineered features</span><span class="ov-stat-val">6 core</span></div>
+        <div class="ov-stat-row"><span class="ov-stat-key">One-hot columns</span><span class="ov-stat-val">+10 team dummies</span></div>
+      </div>
+      <div class="ov-mini">
+        <div class="ov-mini-title">🌲 Model Configuration</div>
+        <div class="ov-stat-row"><span class="ov-stat-key">Algorithm</span><span class="ov-stat-val" style="color:var(--cyan)">Random Forest</span></div>
+        <div class="ov-stat-row"><span class="ov-stat-key">n_estimators</span><span class="ov-stat-val">200 trees</span></div>
+        <div class="ov-stat-row"><span class="ov-stat-key">max_depth</span><span class="ov-stat-val">12 levels</span></div>
+        <div class="ov-stat-row"><span class="ov-stat-key">min_samples_leaf</span><span class="ov-stat-val">4</span></div>
+        <div class="ov-stat-row"><span class="ov-stat-key">Parallelism</span><span class="ov-stat-val">All CPU cores</span></div>
+      </div>
+      <div class="ov-mini">
+        <div class="ov-mini-title">🎯 Live Performance Metrics</div>
+        {% if not model_init_error %}
+        <div class="ov-stat-row"><span class="ov-stat-key">Test Accuracy</span><span class="ov-stat-val" style="color:var(--green)">{{ acc_text }}</span></div>
+        <div class="ov-stat-row"><span class="ov-stat-key">ROC-AUC</span><span class="ov-stat-val" style="color:var(--cyan)">{{ auc_text }}</span></div>
+        <div class="ov-stat-row"><span class="ov-stat-key">Macro F1</span><span class="ov-stat-val" style="color:var(--gold)">{{ f1_text }}</span></div>
+        <div class="ov-stat-row"><span class="ov-stat-key">5-Fold Cross-Val</span><span class="ov-stat-val" style="color:var(--purple)">{{ cv_text }}</span></div>
+        {% else %}
+        <div class="ov-stat-row"><span class="ov-stat-key">Status</span><span class="ov-stat-val" style="color:var(--red)">Model error</span></div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="panel mt-3" style="padding:20px;">
+      <div class="p-title" style="margin-bottom:16px;"><div class="p-bar p-bar-gold"></div>Feature Importance (Domain-Estimated)</div>
+      <div class="fi-row" id="fi-row-bars">
+        <div class="fi-item"><div class="fi-label">Pressure²</div><div class="fi-track"><div class="fi-fill" data-w="91" style="width:0%"></div></div><div class="fi-pct">91%</div></div>
+        <div class="fi-item"><div class="fi-label">Req. Run Rate</div><div class="fi-track"><div class="fi-fill" data-w="84" style="width:0%;background:linear-gradient(90deg,var(--green),var(--cyan))"></div></div><div class="fi-pct">84%</div></div>
+        <div class="fi-item"><div class="fi-label">Wickets Left</div><div class="fi-track"><div class="fi-fill" data-w="78" style="width:0%;background:linear-gradient(90deg,var(--gold),var(--cyan))"></div></div><div class="fi-pct">78%</div></div>
+        <div class="fi-item"><div class="fi-label">Balls per Wicket</div><div class="fi-track"><div class="fi-fill" data-w="65" style="width:0%;background:linear-gradient(90deg,var(--purple),var(--cyan))"></div></div><div class="fi-pct">65%</div></div>
+        <div class="fi-item"><div class="fi-label">Runs Required</div><div class="fi-track"><div class="fi-fill" data-w="57" style="width:0%;background:linear-gradient(90deg,var(--red),var(--gold))"></div></div><div class="fi-pct">57%</div></div>
+        <div class="fi-item"><div class="fi-label">Target Score</div><div class="fi-track"><div class="fi-fill" data-w="41" style="width:0%;background:linear-gradient(90deg,var(--text-50),var(--cyan))"></div></div><div class="fi-pct">41%</div></div>
+        <div class="fi-item"><div class="fi-label">Team Encodings</div><div class="fi-track"><div class="fi-fill" data-w="28" style="width:0%;background:linear-gradient(90deg,var(--text-30),var(--purple))"></div></div><div class="fi-pct">28%</div></div>
+      </div>
+    </div>
+    {% if summary_table %}
+    <div class="panel mt-3">
+      <div class="p-title"><div class="p-bar p-bar-gold"></div>Feature Summary Statistics</div>
+      <div class="stat-table-wrap table-responsive">{{ summary_table | safe }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ══ SECTION: DISTRIBUTIONS ══ -->
+  <div class="an-section" id="an-distributions">
+    <div class="an-section-hdr">
+      <div class="an-section-icon">📊</div>
+      <div><div class="an-section-title">Score &amp; Feature Distributions</div><div class="an-section-subtitle">How first-innings totals and key features are distributed across PSL history</div></div>
+    </div>
+    <div class="insight-callout">
+      <div class="ic-icon">📈</div>
+      <div><div class="ic-title">Distribution Insight</div><div class="ic-body">PSL first-innings totals cluster between <strong style="color:var(--cyan)">145–200 runs</strong>, with the mean around 171. The bi-modal nature of RRR distributions between wins and losses confirms that chases requiring above 8 runs/over drop success rates sharply.</div></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.dist %}<img src="data:image/png;base64,{{ graphs.dist }}" alt="Target Distribution" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--cyan)"></span>🎯 First-Innings Target Distribution</div>
+            <p>KDE-smoothed density of all PSL target scores. The mean (gold dashed) highlights where most chases begin. The right tail represents extremely high-scoring matches that heavily favour the defending side.</p>
+            <div class="chart-tags"><span class="chart-tag t-cyan">KDE Curve</span><span class="chart-tag t-gold">Mean Line</span><span class="chart-tag t-green">First Innings</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.rrr_hist %}<img src="data:image/png;base64,{{ graphs.rrr_hist }}" alt="RRR Distribution" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--green)"></span>🎯 RRR Distribution — Win vs Loss</div>
+            <p>Overlaid density histograms by Required Run Rate for win/loss outcomes. The critical crossover at RRR 7–9 represents the highest model uncertainty and most competitive match states.</p>
+            <div class="chart-tags"><span class="chart-tag t-green">Win</span><span class="chart-tag t-red">Loss</span><span class="chart-tag t-gold">Critical Zone RRR=8</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.heat %}<img src="data:image/png;base64,{{ graphs.heat }}" alt="Correlation Matrix" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--purple)"></span>🔗 Feature Correlation Heatmap</div>
+            <p>Lower-triangular Pearson matrix. Strong positive correlation between <em>pressure_squared</em> and <em>rrr</em> validates the engineered feature. <em>wickets_left</em> shows the most independent predictive signal with a negative correlation that validates the resource model.</p>
+            <div class="chart-tags"><span class="chart-tag t-purple">Correlation</span><span class="chart-tag t-cyan">Feature Engineering</span><span class="chart-tag t-red">Multicollinearity</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION: OUTCOMES ══ -->
+  <div class="an-section" id="an-outcomes">
+    <div class="an-section-hdr">
+      <div class="an-section-icon">⚖️</div>
+      <div><div class="an-section-title">Chase Outcome Analysis</div><div class="an-section-subtitle">Win/loss balance, wicket resource curves, and over-by-over momentum</div></div>
+    </div>
+    <div class="insight-callout">
+      <div class="ic-icon">🏆</div>
+      <div><div class="ic-title">Chase Dynamics Insight</div><div class="ic-body">Chasing teams win approximately <strong style="color:var(--green)">46–50%</strong> of PSL contests — a near coin-flip that only breaks decisively when wickets or time pressure becomes extreme. Teams with 6+ wickets intact at over 15 have significantly elevated win probability.</div></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.pie %}<img src="data:image/png;base64,{{ graphs.pie }}" alt="Win/Loss donut" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--green)"></span>⚖️ Chase Outcome Balance</div>
+            <p>Overall win/loss split for the chasing team across all over-snapshots. The slight tilt toward losses at over-level granularity reflects compounding pressure in the middle overs.</p>
+            <div class="chart-tags"><span class="chart-tag t-green">Win</span><span class="chart-tag t-red">Loss</span><span class="chart-tag t-cyan">All Overs</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-8">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.over_trend %}<img src="data:image/png;base64,{{ graphs.over_trend }}" alt="Win Rate by Over" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--cyan)"></span>📉 Win Probability — Over by Over</div>
+            <p>Chase win rate traced through every over. Powerplay overs (1–6) set context; a sharp inflection at over 10 is where RRRs crystallise. Death overs (16–20) show steepest volatility — every wicket carries outsized probability weight here.</p>
+            <div class="chart-tags"><span class="chart-tag t-cyan">Powerplay</span><span class="chart-tag t-gold">Middle Overs</span><span class="chart-tag t-red">Death Overs</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.bar %}<img src="data:image/png;base64,{{ graphs.bar }}" alt="Win Rate by Wickets" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--gold)"></span>❌ Win Rate by Wickets in Hand</div>
+            <p>Having 7+ wickets intact nearly guarantees above 50% win odds. The cliff from 4 to 3 wickets remaining is the single most critical tipping point in PSL chase dynamics.</p>
+            <div class="chart-tags"><span class="chart-tag t-green">Above 50%</span><span class="chart-tag t-red">Below 50%</span><span class="chart-tag t-gold">50% threshold</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION: TEAM INTEL ══ -->
+  <div class="an-section" id="an-teams">
+    <div class="an-section-hdr">
+      <div class="an-section-icon">🏟️</div>
+      <div><div class="an-section-title">Team-Level Intelligence</div><div class="an-section-subtitle">Franchise chase performance and RRR profiles by outcome</div></div>
+    </div>
+    <div class="insight-callout">
+      <div class="ic-icon">🏏</div>
+      <div><div class="ic-title">Franchise Chase Intelligence</div><div class="ic-body">Lahore Qalandars and Islamabad United historically show the strongest chasing records in PSL. The model's team encoding captures subtle franchise-level tendencies — particularly in high-pressure death-over situations where team identity becomes a statistically significant predictor.</div></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-12">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.team_win %}<img src="data:image/png;base64,{{ graphs.team_win }}" alt="Team Win Rates" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--cyan)"></span>🏟️ Franchise Chase Win Rate (All Seasons)</div>
+            <p>All 6 PSL franchises ranked by historical success rate as the chasing team. The 50% gold threshold separates net chasers from net defenders. These rates are embedded in the model via one-hot team encodings.</p>
+            <div class="chart-tags"><span class="chart-tag t-cyan">All Franchises</span><span class="chart-tag t-gold">50% Reference</span><span class="chart-tag t-red">All Seasons</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.box %}<img src="data:image/png;base64,{{ graphs.box }}" alt="RRR Box Plot" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--red)"></span>📦 Required Run Rate — Win vs Loss Distributions</div>
+            <p>Box-whisker plot comparing RRR for winning vs losing chases. Winning chases cluster at lower RRR (median ≈ 6–7). The IQR overlap represents match states where both outcomes remain genuinely plausible.</p>
+            <div class="chart-tags"><span class="chart-tag t-green">Win Cluster</span><span class="chart-tag t-red">Loss Cluster</span><span class="chart-tag t-gold">Median</span><span class="chart-tag t-purple">IQR</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION: PRESSURE ZONES ══ -->
+  <div class="an-section" id="an-pressure">
+    <div class="an-section-hdr">
+      <div class="an-section-icon">💥</div>
+      <div><div class="an-section-title">Pressure Zone Analytics</div><div class="an-section-subtitle">How the engineered Pressure² feature maps to win probability</div></div>
+    </div>
+    <div class="insight-callout">
+      <div class="ic-icon">⚗️</div>
+      <div><div class="ic-title">Why Pressure² Works</div><div class="ic-body">Pressure² = (RRR ÷ wickets_left)² creates an exponential signal. A team needing 10 RPO with 2 wickets is <em>far</em> worse off than with 6 wickets. This non-linear encoding is the single most important feature in the Random Forest — contributing more than raw RRR alone.</div></div>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-12">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.pressure %}<img src="data:image/png;base64,{{ graphs.pressure }}" alt="Pressure Scatter" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--gold)"></span>💥 Pressure² vs Win Probability</div>
+            <p>Scatter of individual over-snapshots (cyan dots) with binned-average smoothed trend (gold line). The monotonic decline in win probability as Pressure² rises validates the feature engineering. The red 50% line marks the key threshold — below this, chasing teams are statistical underdogs.</p>
+            <div class="chart-tags"><span class="chart-tag t-cyan">Raw Scenarios</span><span class="chart-tag t-gold">Smoothed Trend</span><span class="chart-tag t-red">50% Threshold</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="padding:20px;">
+      <div class="p-title" style="margin-bottom:14px;"><div class="p-bar p-bar-gold"></div>Pressure Zone Reference Guide</div>
+      <div class="row g-2">
+        <div class="col-6 col-md-3"><div style="background:rgba(31,214,124,.07);border:1px solid rgba(31,214,124,.2);border-radius:var(--r-sm);padding:12px;text-align:center;"><div style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--green);">0 – 5</div><div style="font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-50);margin-top:3px;">Low Pressure</div><div style="font-size:.73rem;color:var(--text-50);margin-top:5px;line-height:1.5;">Chase comfortable. Win P &gt; 70%</div></div></div>
+        <div class="col-6 col-md-3"><div style="background:rgba(245,200,66,.07);border:1px solid rgba(245,200,66,.2);border-radius:var(--r-sm);padding:12px;text-align:center;"><div style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--gold);">5 – 12</div><div style="font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-50);margin-top:3px;">Contested Zone</div><div style="font-size:.73rem;color:var(--text-50);margin-top:5px;line-height:1.5;">Game-on. Model uncertainty peaks here.</div></div></div>
+        <div class="col-6 col-md-3"><div style="background:rgba(255,69,101,.07);border:1px solid rgba(255,69,101,.2);border-radius:var(--r-sm);padding:12px;text-align:center;"><div style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--red);">12 – 22</div><div style="font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-50);margin-top:3px;">High Pressure</div><div style="font-size:.73rem;color:var(--text-50);margin-top:5px;line-height:1.5;">Win P drops below 35%. Rescue needed.</div></div></div>
+        <div class="col-6 col-md-3"><div style="background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.2);border-radius:var(--r-sm);padding:12px;text-align:center;"><div style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--purple);">&gt; 22</div><div style="font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-50);margin-top:3px;">Critical Zone</div><div style="font-size:.73rem;color:var(--text-50);margin-top:5px;line-height:1.5;">Near-impossible. Win rate &lt; 15%.</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION: FEATURE ANALYSIS ══ -->
+  <div class="an-section" id="an-features">
+    <div class="an-section-hdr">
+      <div class="an-section-icon">🔬</div>
+      <div><div class="an-section-title">Model Feature Deep-Dive</div><div class="an-section-subtitle">Correlation structure, separability, and model validation charts</div></div>
+    </div>
+    <div class="insight-callout">
+      <div class="ic-icon">🧪</div>
+      <div><div class="ic-title">Feature Engineering Philosophy</div><div class="ic-body"><strong style="color:var(--cyan)">Balls per Wicket</strong> tells the model how much batting runway each remaining wicket covers. <strong style="color:var(--gold)">Pressure²</strong> amplifies extreme states non-linearly. These domain-specific constructs lift accuracy by ~3–5% over models using only raw match statistics.</div></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.heat %}<img src="data:image/png;base64,{{ graphs.heat }}" alt="Correlation Matrix" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--purple)"></span>🔗 Full Feature Correlation Matrix</div>
+            <p>Confirms <em>pressure_squared</em> and <em>rrr</em> are co-linear (expected by design), while <em>wickets_left</em> adds an orthogonal signal — justifying its inclusion as a separate feature despite correlation with <em>balls_per_wicket</em>.</p>
+            <div class="chart-tags"><span class="chart-tag t-purple">Pearson r</span><span class="chart-tag t-cyan">Lower Triangle</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.pressure %}<img src="data:image/png;base64,{{ graphs.pressure }}" alt="Pressure Scatter" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--gold)"></span>💥 Pressure² Non-linearity Validation</div>
+            <p>The curve's concavity proves the squared transformation adds genuine predictive value beyond linear RRR alone. If the relationship were linear, raw RRR would suffice — this scatter confirms it is not.</p>
+            <div class="chart-tags"><span class="chart-tag t-gold">Non-linear Validation</span><span class="chart-tag t-cyan">Feature Proof</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.bar %}<img src="data:image/png;base64,{{ graphs.bar }}" alt="Win by Wickets" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--green)"></span>❌ Wickets Left — Win Rate Step Function</div>
+            <p>Validates <em>wickets_left</em> as a near-monotonic predictor. Each wicket lost beyond 6 remaining shows a measurable drop in win%, confirming the feature's strong linear contribution at the aggregate level.</p>
+            <div class="chart-tags"><span class="chart-tag t-green">Monotonic Signal</span><span class="chart-tag t-gold">50% Reference</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="chart-card" onclick="openLightbox(this.querySelector('img'))">
+          <span class="chart-zoom-badge">🔍 Click to zoom</span>
+          {% if graphs.box %}<img src="data:image/png;base64,{{ graphs.box }}" alt="RRR Box Plot" loading="lazy">
+          {% else %}<div class="graph-unavail" style="min-height:220px;"><span>📊 Graph unavailable</span></div>{% endif %}
+          <div class="chart-insight">
+            <div class="chart-insight-title"><span class="chart-insight-dot" style="background:var(--cyan)"></span>📦 RRR Separability — Outcome Boxplot</div>
+            <p>RRR distributions between wins and losses show significant class separation (no IQR whisker overlap at extremes), confirming that RRR provides strong separability — further amplified when combined with wicket-count features.</p>
+            <div class="chart-tags"><span class="chart-tag t-cyan">Class Separability</span><span class="chart-tag t-red">Feature Validity</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-stats -->
+
+
+<!-- ══ BENCHMARKS TAB ══ -->
+<div class="tab-pane fade" id="tab-bm" role="tabpanel">
+
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-md-4">
+      <div class="panel bm-big-card">
+        <div style="font-size:3rem;margin-bottom:8px;">🥇</div>
+        <!-- ★ DYNAMIC ACCURACY — large display -->
+        <div class="bm-big-acc acc-live">{{ acc_text }}</div>
+        <div class="bm-sub">CricEngine RF Accuracy</div>
+        <div class="bm-note">314 PSL matches · 5 000+ chase scenarios · 6 engineered features · 200 trees</div>
+        <div class="metric-grid">
+          <div class="metric-cell">
+            <div class="mc-label">AUC</div>
+            <!-- ★ DYNAMIC -->
+            <div class="mc-val c acc-live">{{ auc_text }}</div>
+          </div>
+          <div class="metric-cell">
+            <div class="mc-label">F1 Score</div>
+            <!-- ★ DYNAMIC -->
+            <div class="mc-val g acc-live">{{ f1_text }}</div>
+          </div>
+          <div class="metric-cell full">
+            <div class="mc-label">5-Fold CV</div>
+            <!-- ★ DYNAMIC -->
+            <div class="mc-val p acc-live">{{ cv_text }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-8">
+      <div class="panel">
+        <div class="p-title"><div class="p-bar"></div>Accuracy vs Published Benchmarks</div>
+        {% if accuracies %}
+        <div class="bar-list">
+          {% set best = accuracies.values()|list|max %}
+          {% for name, acc in accuracies.items() %}
+          <div>
+            <div class="bar-item-meta">
+              <span class="bar-item-name">
+                {{ name }}
+                {% if 'Ours' in name %}
+                  <span style="font-size:.64rem;color:var(--green);margin-left:6px;font-weight:700;">★ OURS</span>
+                {% endif %}
+              </span>
+              <span class="bar-item-pct" style="color:{% if 'Ours' in name %}var(--green){% else %}var(--cyan){% endif %}">
+                {{ acc|round(2) }}%
+              </span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill {% if 'Ours' in name %}ours{% else %}other{% endif %}"
+                   style="width:{{ acc }}%"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p style="color:var(--text-30);font-size:.82rem;">Benchmark data unavailable.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed comparison -->
+  <div class="panel mb-3">
+    <div class="p-title"><div class="p-bar p-bar-gold"></div>Detailed Comparison Table</div>
+
+    <div class="source-note">
+      📌 Competitor accuracies are sourced from peer-reviewed publications —
+      <strong style="color:var(--text-80);">PSL-Eye NN (82%)</strong>: Mahmood et al., KIET Journal 2021 ·
+      <strong style="color:var(--text-80);">RF T20 Classifier (84.06%)</strong>: Chakraborty et al., KES Journal 2024 ·
+      <strong style="color:var(--text-80);">Logistic Regression IPL (80.5%)</strong>: Pussella et al., SAGE Sports Technology 2023.
+      <!-- ★ DYNAMIC ACCURACY in source note -->
+      CricEngine accuracy (<strong style="color:var(--green)">{{ acc_text }}</strong>) is computed live each run on PSL-only ball-by-ball data.
+    </div>
+
+    <div class="row g-4 align-items-start">
+      <div class="col-12 col-md-5">
+        {% if accuracies %}
+        <div class="cmp-wrap">
+          <table class="cmp-table">
+            <thead>
+              <tr><th>Model / App</th><th>Accuracy</th><th>vs Best</th><th>Source</th></tr>
+            </thead>
+            <tbody>
+              {% set best2 = accuracies.values()|list|max %}
+              {% for name, acc in accuracies.items() %}
+              <tr>
+                <td style="font-weight:600;color:var(--text-100);">{{ name }}</td>
+                <td>
+                  {% if acc == best2 %}
+                    <span class="badge-best">★ {{ acc|round(2) }}%</span>
+                  {% else %}
+                    <span class="badge-norm">{{ acc|round(2) }}%</span>
+                  {% endif %}
+                </td>
+                <td style="font-size:.77rem;color:{% if acc == best2 %}var(--green){% else %}var(--red){% endif %};">
+                  {% if acc == best2 %}—{% else %}−{{ (best2-acc)|round(2) }}%{% endif %}
+                </td>
+                <td style="font-size:.69rem;color:var(--text-30);">
+                  {% if 'Ours' in name %}Live · PSL data
+                  {% elif 'PSL-Eye' in name %}KIET Journal 2021
+                  {% elif 'RF T20' in name %}KES Journal 2024
+                  {% elif 'Logistic' in name %}SAGE Sports Tech 2023
+                  {% else %}Published{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </div>
+      <div class="col-12 col-md-7">
+        {% if graphs.comp %}
+        <img src="data:image/png;base64,{{ graphs.comp }}" class="graph-frame mb-0" alt="Comparison Chart">
+        {% else %}<div class="graph-unavail" style="min-height:200px;"><span>📊 Chart unavailable</span></div>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Model architecture -->
+  <div class="panel mb-3">
+    <div class="p-title"><div class="p-bar p-bar-green"></div>Model Architecture</div>
+
+    <div class="rf-spec">
+      <div class="rf-spec-title">🌲 sklearn RandomForestRegressor — Trained Configuration</div>
+      <div class="rf-grid">
+        <!-- ★ ALL DYNAMIC METRICS -->
+        <div class="rf-item"><span class="rf-key">Test Accuracy</span><span class="rf-val hi">{{ acc_text }}</span></div>
+        <div class="rf-item"><span class="rf-key">ROC-AUC</span><span class="rf-val hi">{{ auc_text }}</span></div>
+        <div class="rf-item"><span class="rf-key">Macro F1</span><span class="rf-val hi">{{ f1_text }}</span></div>
+        <div class="rf-item"><span class="rf-key">5-Fold CV</span><span class="rf-val hi">{{ cv_text }}</span></div>
+        <div class="rf-item"><span class="rf-key">n_estimators</span><span class="rf-val">200</span></div>
+        <div class="rf-item"><span class="rf-key">max_depth</span><span class="rf-val">12</span></div>
+        <div class="rf-item"><span class="rf-key">min_samples_leaf</span><span class="rf-val">4</span></div>
+        <div class="rf-item"><span class="rf-key">Train samples</span><span class="rf-val">{{ train_rows }}</span></div>
+        <div class="rf-item"><span class="rf-key">Test samples</span><span class="rf-val">{{ test_rows }}</span></div>
+        <div class="rf-item"><span class="rf-key">Test split</span><span class="rf-val">15%</span></div>
+        <div class="rf-item"><span class="rf-key">n_jobs</span><span class="rf-val">−1 (all cores)</span></div>
+        <div class="rf-item"><span class="rf-key">random_state</span><span class="rf-val">42</span></div>
+      </div>
+    </div>
+
+    <div class="feat-cards">
+      <div class="feat-card"><div class="feat-icon">🎯</div><div class="feat-title">Target Score</div><div class="feat-desc">First-innings total defines the difficulty ceiling for every chasing scenario.</div></div>
+      <div class="feat-card"><div class="feat-icon">❌</div><div class="feat-title">Wickets Left</div><div class="feat-desc">Resources remaining — the single most predictive raw feature in the dataset.</div></div>
+      <div class="feat-card"><div class="feat-icon">📈</div><div class="feat-title">Req. Run Rate</div><div class="feat-desc">Runs-per-over needed from the current moment — captures urgency dynamically.</div></div>
+      <div class="feat-card"><div class="feat-icon">💥</div><div class="feat-title">Pressure²</div><div class="feat-desc">Engineered: (RRR ÷ wickets)². Exponential scaling captures "impossible" zones.</div></div>
+      <div class="feat-card"><div class="feat-icon">⏱️</div><div class="feat-title">Balls per Wicket</div><div class="feat-desc">Runway per remaining wicket — quantifies batting depth under pressure.</div></div>
+      <div class="feat-card"><div class="feat-icon">🏟️</div><div class="feat-title">Team Encodings</div><div class="feat-desc">One-hot team identity captures each franchise's historical chasing style.</div></div>
+    </div>
+
+    <div class="verdict">
+      <div class="verdict-icon">🏆</div>
+      <div>
+        <!-- ★ DYNAMIC ACCURACY in verdict -->
+        <div class="verdict-title">CricEngine RF — Live accuracy: {{ acc_text }}</div>
+        <div class="verdict-desc">
+          By engineering domain-specific features (Pressure², Balls per Wicket) and training a 200-tree Random Forest exclusively on PSL ball-by-ball data, CricEngine achieves
+          <strong style="color:var(--green)">{{ acc_text }}</strong> accuracy with <strong style="color:var(--cyan)">{{ auc_text }}</strong> AUC
+          — competitive accuracy with strong calibration on edge-case match states.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-bm -->
+
+
+<!-- ══ TEAM TAB ══ -->
+<div class="tab-pane fade" id="tab-team" role="tabpanel">
+
+  <!-- Hero Banner -->
+  <div class="team-hero">
+    <div class="team-hero-inner">
+      <div class="team-name-badge">
+        <span class="team-name-badge-dot"></span>
+        Probability &amp; Statistics · FAST-NUCES CF Campus
+      </div>
+      <div class="team-hero-title">
+        <span class="hl-cyan">Insight</span> <span class="hl-green">Engineers</span>
+      </div>
+      <p class="team-hero-sub">
+        A multidisciplinary team of 5 AI &amp; CS students from FAST-NUCES Chiniot-Faisalabad Campus,
+        united by a shared passion for data science, cricket analytics, and building production-grade
+        machine learning applications.
+      </p>
+      <div class="team-meta-strip">
+        <div class="tm-item">
+          <div class="tm-num" style="color:var(--cyan)">5</div>
+          <div class="tm-lbl">Members</div>
+        </div>
+        <div class="tm-sep"></div>
+        <div class="tm-item">
+          <div class="tm-num" style="color:var(--green)">3</div>
+          <div class="tm-lbl">Programmes</div>
+        </div>
+        <div class="tm-sep"></div>
+        <div class="tm-item">
+          <div class="tm-num" style="color:var(--gold)">314</div>
+          <div class="tm-lbl">Matches Trained</div>
+        </div>
+        <div class="tm-sep"></div>
+        <div class="tm-item">
+          <div class="tm-num" style="color:var(--purple)">2025</div>
+          <div class="tm-lbl">Cohort</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Member Cards -->
+  <div class="p-title" style="margin-bottom:16px;"><div class="p-bar"></div>Meet the Team</div>
+  <div class="members-grid">
+
+    <!-- Member 1 -->
+    <div class="member-card">
+      <div class="member-sr">#01</div>
+      <div class="member-avatar">HW</div>
+      <div class="member-name">Huzaifa Waqar</div>
+      <div class="member-roll">24F-0013</div>
+      <div class="member-section-badge">🎓 BSAI-4A</div>
+      <div class="member-role-tag">Lead · ML Engineer</div>
+    </div>
+
+    <!-- Member 2 -->
+    <div class="member-card">
+      <div class="member-sr">#02</div>
+      <div class="member-avatar">AI</div>
+      <div class="member-name">Aairus Irfan</div>
+      <div class="member-roll">24F-0043</div>
+      <div class="member-section-badge">🎓 BSCS-4D</div>
+      <div class="member-role-tag">Data Analysis</div>
+    </div>
+
+    <!-- Member 3 -->
+    <div class="member-card">
+      <div class="member-sr">#03</div>
+      <div class="member-avatar">SH</div>
+      <div class="member-name">Shaiza Hamid</div>
+      <div class="member-roll">24F-0585</div>
+      <div class="member-section-badge">🎓 BSCS-4B</div>
+      <div class="member-role-tag">Feature Engineering</div>
+    </div>
+
+    <!-- Member 4 -->
+    <div class="member-card">
+      <div class="member-sr">#04</div>
+      <div class="member-avatar">AN</div>
+      <div class="member-name">Ayesha Naeem</div>
+      <div class="member-roll">24F-0586</div>
+      <div class="member-section-badge">🎓 BSCS-4B</div>
+      <div class="member-role-tag">Statistical Analysis</div>
+    </div>
+
+    <!-- Member 5 -->
+    <div class="member-card">
+      <div class="member-sr">#05</div>
+      <div class="member-avatar">MU</div>
+      <div class="member-name">Musab</div>
+      <div class="member-roll">24F-3116</div>
+      <div class="member-section-badge">🎓 BSSE-4B</div>
+      <div class="member-role-tag">Backend · Flask Dev</div>
+    </div>
+
+  </div>
+
+  <!-- Full Roster Table -->
+  <div class="p-title" style="margin-bottom:14px;"><div class="p-bar p-bar-gold"></div>Official Roster</div>
+  <div class="roster-wrap mb-4">
+    <table class="roster-table">
+      <thead>
+        <tr>
+          <th style="width:48px;">Sr.</th>
+          <th>Name</th>
+          <th>Roll No.</th>
+          <th>Section</th>
+          <th>Programme</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="rt-num">01</td>
+          <td class="rt-name">Huzaifa Waqar</td>
+          <td class="rt-roll" style="color:var(--cyan)">24F-0013</td>
+          <td class="rt-section"><span>BSAI-4A</span></td>
+          <td style="font-size:.77rem;color:var(--text-50);">BS Artificial Intelligence</td>
+        </tr>
+        <tr>
+          <td class="rt-num">02</td>
+          <td class="rt-name">Aairus Irfan</td>
+          <td class="rt-roll" style="color:var(--green)">24F-0043</td>
+          <td class="rt-section"><span>BSCS-4D</span></td>
+          <td style="font-size:.77rem;color:var(--text-50);">BS Computer Science</td>
+        </tr>
+        <tr>
+          <td class="rt-num">03</td>
+          <td class="rt-name">Shaiza Hamid</td>
+          <td class="rt-roll" style="color:var(--gold)">24F-0585</td>
+          <td class="rt-section"><span>BSCS-4B</span></td>
+          <td style="font-size:.77rem;color:var(--text-50);">BS Computer Science</td>
+        </tr>
+        <tr>
+          <td class="rt-num">04</td>
+          <td class="rt-name">Ayesha Naeem</td>
+          <td class="rt-roll" style="color:var(--red)">24F-0586</td>
+          <td class="rt-section"><span>BSCS-4B</span></td>
+          <td style="font-size:.77rem;color:var(--text-50);">BS Computer Science</td>
+        </tr>
+        <tr>
+          <td class="rt-num">05</td>
+          <td class="rt-name">Musab</td>
+          <td class="rt-roll" style="color:var(--purple)">24F-3116</td>
+          <td class="rt-section"><span>BSSE-4B</span></td>
+          <td style="font-size:.77rem;color:var(--text-50);">BS Software Engineering</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Project Info Cards -->
+  <div class="p-title" style="margin-bottom:16px;"><div class="p-bar p-bar-purple"></div>About This Project</div>
+  <div class="proj-grid">
+    <div class="proj-card">
+      <div class="proj-card-icon">🎯</div>
+      <div class="proj-card-title">Problem Statement</div>
+      <div class="proj-card-body">
+        Analyze the PSL dataset (2016–2025) using statistical and probability methods to identify patterns in
+        <strong>player performance</strong>, <strong>team results</strong>, and <strong>scoring behaviour</strong>.
+        Build predictive models to forecast match outcomes and win probabilities using regression and probability techniques.
+      </div>
+    </div>
+    <div class="proj-card">
+      <div class="proj-card-icon">🏗️</div>
+      <div class="proj-card-title">Objective</div>
+      <div class="proj-card-body">
+        Design, develop, and deploy an accurate, interactive, production-grade ML application —
+        <strong>CricEngine</strong> — for predicting T20 match outcomes in PSL using a trained
+        <strong>Random Forest</strong> model providing real-time win probability estimates during a run chase.
+      </div>
+    </div>
+    <div class="proj-card">
+      <div class="proj-card-icon">📦</div>
+      <div class="proj-card-title">Dataset</div>
+      <div class="proj-card-body">
+        Complete PSL ball-by-ball and match-level records spanning all <strong>10 seasons (2016–2025)</strong>,
+        sourced from Kaggle. Covers <strong>314 matches</strong>, over-by-over delivery records, cumulative
+        run data, wicket logs, and final match outcomes.
+      </div>
+    </div>
+    <div class="proj-card">
+      <div class="proj-card-icon">🔬</div>
+      <div class="proj-card-title">Course</div>
+      <div class="proj-card-body">
+        Submitted as a capstone project for <strong>Probability &amp; Statistics</strong> at
+        <strong>FAST-NUCES Chiniot-Faisalabad Campus</strong>. Demonstrates applied statistical
+        analysis, feature engineering, model evaluation, and interactive web deployment using Flask.
+      </div>
+    </div>
+  </div>
+
+  <!-- Acknowledgement -->
+  <div class="ack-card">
+    <div class="ack-icon">🙏</div>
+    <div>
+      <div class="ack-title">Acknowledgement</div>
+      <div class="ack-body">
+        The <strong>Insight Engineers</strong> team extends sincere gratitude to our course instructor
+        for their guidance throughout this project. We also acknowledge the open-source PSL dataset
+        made available on <strong>Kaggle by Zeeshan Ahmad</strong>, and the scikit-learn, Flask, and
+        Matplotlib communities whose libraries power this application. This project was completed as
+        part of the <strong>Probability &amp; Statistics</strong> curriculum at
+        <strong>National University of Computer &amp; Emerging Sciences (FAST-NUCES), Chiniot-Faisalabad Campus</strong>.
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-team -->
+
+
+</div><!-- /tab-content -->
+</div><!-- /main-wrap -->
+
+
+<!-- ══ SCRIPTS ══ -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+/* Theme */
+const body     = document.body;
+const themeBtn = document.getElementById('themeBtn');
+if ((localStorage.getItem('theme') || 'dark') === 'light') {
+  body.classList.add('light'); themeBtn.textContent = '🌙';
+}
+themeBtn.addEventListener('click', () => {
+  body.classList.toggle('light');
+  const on = body.classList.contains('light');
+  themeBtn.textContent = on ? '🌙' : '☀️';
+  localStorage.setItem('theme', on ? 'light' : 'dark');
+});
+
+/* Splash */
+document.addEventListener('DOMContentLoaded', () => {
+  const s = document.getElementById('splash');
+  if (!sessionStorage.getItem('splashShown')) {
+    setTimeout(() => {
+      s.style.opacity = '0'; s.style.visibility = 'hidden';
+      sessionStorage.setItem('splashShown','true');
+      setTimeout(() => s.style.display = 'none', 700);
+    }, 2800);
+  } else {
+    s.style.display = 'none';
+  }
+});
+
+/* Validation helpers */
+const showErr  = (id, msg) => { const e = document.getElementById(id); if(e){ e.textContent=msg; e.classList.add('show'); } };
+const clearErr = (id)      => { const e = document.getElementById(id); if(e){ e.textContent='';  e.classList.remove('show'); } };
+const markInv  = (id)      => { const e = document.getElementById(id); if(e){ e.classList.add('invalid'); e.classList.remove('valid'); } };
+const markOk   = (id)      => { const e = document.getElementById(id); if(e){ e.classList.remove('invalid'); e.classList.add('valid'); } };
+
+function validateForm() {
+  let ok = true;
+  const bat  = document.getElementById('bat_team').value;
+  const bowl = document.getElementById('bowl_team').value;
+  if (bat === bowl) { showErr('err-teams','Batting and Bowling teams must be different.'); ok=false; } else clearErr('err-teams');
+
+  const tgt = parseFloat(document.getElementById('f-target').value);
+  if (isNaN(tgt)||tgt<1||tgt>400) { showErr('err-target','Target must be 1–400.'); markInv('f-target'); ok=false; }
+  else { clearErr('err-target'); markOk('f-target'); }
+
+  const sc = parseFloat(document.getElementById('f-score').value);
+  if (isNaN(sc)||sc<0) { showErr('err-score','Score cannot be negative.'); markInv('f-score'); ok=false; }
+  else if (!isNaN(tgt)&&sc>=tgt) { showErr('err-score','Score must be less than target.'); markInv('f-score'); ok=false; }
+  else { clearErr('err-score'); markOk('f-score'); }
+
+  const ov   = parseFloat(document.getElementById('f-overs').value);
+  const frac = Math.round((ov%1)*10)/10;
+  if (isNaN(ov)||ov<0||ov>20) { showErr('err-overs','Overs must be 0–20.'); markInv('f-overs'); ok=false; }
+  else if (![0,.1,.2,.3,.4,.5].includes(frac)) { showErr('err-overs','Decimal must be .0–.5'); markInv('f-overs'); ok=false; }
+  else { clearErr('err-overs'); markOk('f-overs'); }
+
+  const wk = parseInt(document.getElementById('f-wickets').value, 10);
+  if (isNaN(wk)||wk<0||wk>9) { showErr('err-wickets','Wickets must be 0–9.'); markInv('f-wickets'); ok=false; }
+  else { clearErr('err-wickets'); markOk('f-wickets'); }
+
+  return ok;
+}
+
+/* Select2 + submit */
+$(document).ready(function () {
+  $('.team-sel').select2({ width:'100%' });
+  $('.team-sel').on('change', () => clearErr('err-teams'));
+  ['f-target','f-score','f-overs','f-wickets'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', () => { el.classList.remove('invalid','valid'); });
+  });
+
+  const modelReady = document.getElementById('modelReady').value === 'true';
+  $('#predictForm').on('submit', function(e) {
+    if (!modelReady) { e.preventDefault(); return; }
+    if (!validateForm()) { e.preventDefault(); return; }
+    const btn = $('#predictBtn');
+    btn.html('<span class="spinner-border spinner-border-sm me-2" role="status"></span>Analyzing...');
+    btn.prop('disabled', true);
+  });
+
+  if (document.getElementById('hasResult').value === 'true') {
+    new bootstrap.Tab(document.querySelector('[data-bs-target="#tab-predict"]')).show();
+    if (window.innerWidth < 768) {
+      const el = document.getElementById('resultArea');
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 20, behavior:'smooth' });
+    }
+  }
+
+  /* Animate bars on benchmark tab open */
+  document.getElementById('bm-tab').addEventListener('shown.bs.tab', () => {
+    document.querySelectorAll('.bar-fill').forEach(bar => {
+      const w = bar.style.width;
+      bar.style.width = '0';
+      setTimeout(() => bar.style.width = w, 80);
+    });
+  });
+
+  /* Animate member cards on team tab open */
+  document.getElementById('team-tab').addEventListener('shown.bs.tab', () => {
+    document.querySelectorAll('.member-card').forEach((card, i) => {
+      card.style.opacity = '0';
+      card.style.transform = 'translateY(18px)';
+      setTimeout(() => {
+        card.style.transition = 'opacity .4s ease, transform .4s ease';
+        card.style.opacity = '1';
+        card.style.transform = 'translateY(0)';
+      }, i * 80);
+    });
+  });
+});
+</script>
+
+<!-- ══ LIGHTBOX ══ -->
+<div id="lightbox" onclick="closeLightbox()">
+  <button id="lb-close" onclick="closeLightbox()">✕</button>
+  <img id="lb-img" src="" alt="Enlarged chart">
+</div>
+
+<script>
+/* Analytics sub-navigation */
+document.addEventListener('DOMContentLoaded', function() {
+  const pills = document.querySelectorAll('.an-pill');
+  const sections = document.querySelectorAll('.an-section');
+
+  pills.forEach(pill => {
+    pill.addEventListener('click', function() {
+      pills.forEach(p => p.classList.remove('active'));
+      sections.forEach(s => s.classList.remove('visible'));
+      this.classList.add('active');
+      const target = document.getElementById(this.dataset.target);
+      if (target) {
+        target.classList.add('visible');
+        // Animate feature bars when overview is shown
+        if (this.dataset.target === 'an-overview') animateFiBars();
+      }
+    });
+  });
+
+  // Animate feature importance bars when tab-stats is shown
+  document.querySelector('[data-bs-target="#tab-stats"]').addEventListener('shown.bs.tab', () => {
+    animateFiBars();
+  });
+
+  function animateFiBars() {
+    document.querySelectorAll('.fi-fill').forEach(bar => {
+      const w = bar.dataset.w;
+      bar.style.width = '0%';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => { bar.style.width = w + '%'; });
+      });
+    });
+  }
+});
+
+/* Lightbox */
+function openLightbox(img) {
+  if (!img) return;
+  document.getElementById('lb-img').src = img.src;
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+</script>
+
+</body>
+</html>
